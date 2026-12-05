@@ -97,9 +97,11 @@ GRADE_DIV_HTF = ["1d", "1w"]                      # daily or weekly divergence c
 GRADE_ZONE = {"유력": 6.0, "충분": 3.5}            # zone score thresholds
 
 # ---------------------------------------------------------------------------
-# Long-term (BTC): accumulation starts when price is this far below the LTH realized price
+# Long-term (BTC): accumulation zone = LTH realized price -LT_ZONE_TOP_PCT% down to -LT_ZONE_BOTTOM_PCT%
+# (the band commonly watched by on-chain analysts)
 # ---------------------------------------------------------------------------
-LT_ACCUM_BELOW_LTH_PCT = 20.0
+LT_ZONE_TOP_PCT = 5.0
+LT_ZONE_BOTTOM_PCT = 20.0
 BACKTEST_YEARS = 3
 
 # 판단 근거 2 · 추세 구간 (engine/matrend.py):

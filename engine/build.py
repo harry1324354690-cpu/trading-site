@@ -258,7 +258,7 @@ def run(symbols):
         write_json(os.path.join(C.SITE_DATA_DIR, f"{res['symbol']}.json"), res)
     write_json(os.path.join(C.SITE_DATA_DIR, "summary.json"),
                {"generated_at": pd.Timestamp.now(tz="UTC").isoformat(), "symbols": rows,
-                "rules": rules_text(), "lt_accum_pct": C.LT_ACCUM_BELOW_LTH_PCT,
+                "rules": rules_text(), "lt_zone": [C.LT_ZONE_TOP_PCT, C.LT_ZONE_BOTTOM_PCT],
                 "div": {"bull_max": C.DIV_BULL_RSI_MAX, "bear_min": C.DIV_BEAR_RSI_MIN, "done_rsi": C.DIV_DONE_RSI,
                         "max_age": C.DIV_MAX_AGE}})
     return rows
@@ -310,7 +310,7 @@ def rules_text():
         ]},
         {"h": "장기 관점 (비트코인만)", "items": [
             f"MVRV Z-score: {C.MVRV_CHEAP:g} 미만 저평가 · {C.MVRV_HOT:g} 초과 과열. Coin Metrics 무료 데이터(시가총액 ÷ MVRV = 실현 시가총액)로 계산, Z = (시가총액 − 실현 시가총액) ÷ 처음부터 그날까지 시가총액의 표준편차",
-            "장기·단기보유자 평단: BGeometrics 무료(2022-12~, 약 1주 지연). 단기보유자 평단 위/아래는 방향 근거, 두 평단은 매수 구간 근거(1.5점)로 사용. 모아가기 시작선 = 장기보유자 평단 − 20%. MVRV Z는 참고용(방향 근거에 안 셈)",
+            f"장기·단기보유자 평단: BGeometrics 무료(2022-12~, 약 1주 지연). 단기보유자 평단 위/아래는 방향 근거, 두 평단은 매수 구간 근거(1.5점)로 사용. 모아가기 구간 = 장기보유자 평단 −{C.LT_ZONE_TOP_PCT:g}% ~ −{C.LT_ZONE_BOTTOM_PCT:g}%. MVRV Z는 참고용(방향 근거에 안 셈)",
         ]},
         {"h": "지지·저항 근접", "items": [
             f"일봉 {'·'.join(map(str, C.NEAR_DAILY_MAS))}선 ±{C.NEAR_DAILY_PCT:g}%, 주봉 120선 ±{C.NEAR_WEEKLY_PCT:g}%",

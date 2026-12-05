@@ -802,11 +802,19 @@
         <p class="stat-big num">${v}</p><p class="small">${note} · ${esc(date || "-")} 기준</p></div>`;
     const pct = (ref) => (ref ? `${(((d.price - ref) / ref) * 100).toFixed(1)}%` : "");
     const lth = oc.lth_realized_price?.value, sth = oc.sth_realized_price?.value, z = oc.mvrv_z?.value;
+    const [ZT, ZB] = summary.lt_zone || [5, 20];
+    const away = (x) => `${((x / d.price - 1) * 100).toFixed(1)}%`;
     return `
       <div class="lt-tiles four">
-        ${tile("모아가기 시작선", fmt(lth ? lth * (1 - (summary.lt_accum_pct ?? 20) / 100) : null), oc.lth_realized_price?.date, `장기 평단 −${summary.lt_accum_pct ?? 20}% · 현재가 대비 ${lth ? (((d.price - lth * (1 - (summary.lt_accum_pct ?? 20) / 100)) / (lth * (1 - (summary.lt_accum_pct ?? 20) / 100))) * 100).toFixed(1) + "%" : "-"}`)}
-        ${tile("장기보유자 평단", fmt(lth), oc.lth_realized_price?.date, `현재가 대비 ${pct(lth) ? (d.price >= lth ? "+" : "") + pct(lth) : "-"}`)}
-        ${tile("단기보유자 평단", fmt(sth), oc.sth_realized_price?.date, `현재가 대비 ${pct(sth) ? (d.price >= sth ? "+" : "") + pct(sth) : "-"}`)}
+        ${(() => {
+          if (!lth) return tile("모아가기 구간", "-", null, "");
+          const top = lth * (1 - ZT / 100), bot = lth * (1 - ZB / 100);
+          const where = d.price > top ? `시작까지 ${away(top)} 남음` : d.price >= bot ? `<b>지금 구간 안</b> · 바닥까지 ${away(bot)}` : "지금 구간 아래";
+          return `<div class="card lt-tile"><p class="note" style="margin:0">모아가기 구간 (장기 평단 −${ZT}% ~ −${ZB}%)</p>
+            <p class="stat-big num zone">${fmt(top)}<br>~ ${fmt(bot)}</p><p class="small">${where} · ${esc(oc.lth_realized_price?.date || "-")} 기준</p></div>`;
+        })()}
+        ${tile("장기보유자 평단", fmt(lth), oc.lth_realized_price?.date, lth ? (d.price >= lth ? `현재가가 ${pct(lth)} 위` : `현재가가 ${pct(lth).replace("-", "")} 아래`) : "-")}
+        ${tile("단기보유자 평단", fmt(sth), oc.sth_realized_price?.date, sth ? (d.price >= sth ? `현재가가 ${pct(sth)} 위` : `현재가가 ${pct(sth).replace("-", "")} 아래`) : "-")}
         ${tile("MVRV Z-score (참고)", z === undefined || z === null ? "-" : (z > 0 ? "+" : "") + z.toFixed(2), oc.mvrv_z?.date, "0 미만 저평가 · 3 초과 과열")}
       </div>
       <div class="card chart-card" style="margin-top:16px">
@@ -815,7 +823,7 @@
             <span><i style="background:#111"></i>BTC 가격 (일봉, 로그)</span>
             <span><i style="background:${LT_COLOR.lth}"></i>장기보유자 평단</span>
             <span><i style="background:${LT_COLOR.sth}"></i>단기보유자 평단</span>
-            <span><i style="background:${LT_COLOR.accum}"></i>모아가기 시작선 (장기 평단 −${summary.lt_accum_pct ?? 20}%)</span>
+            <span><i style="background:${LT_COLOR.accum}"></i>모아가기 구간 (장기 평단 −${(summary.lt_zone || [5, 20])[0]}% ~ −${(summary.lt_zone || [5, 20])[1]}%)</span>
           </div>
           <div class="band-ctl" style="padding:0" role="group" aria-label="기간">
             ${[["holders", "평단 데이터 기간"], ["all", "전체 (2010~)"]].map(([k, l]) => `<button type="button" data-lt="${k}" aria-pressed="${ltRange === k}">${l}</button>`).join("")}
@@ -826,7 +834,7 @@
         <div id="ltzchart"></div>
       </div>
       <div class="lt-help">
-        <p class="small"><b>모아가기 시작선</b>: 장기보유자 평단보다 ${summary.lt_accum_pct ?? 20}% 낮은 가격. 이 아래부터는 장기 관점에서 조금씩 모아가기 좋은 구간으로 봅니다. 단기 매매 판단(위 섹션들)과는 따로 보는 기준입니다.</p>
+        <p class="small"><b>모아가기 구간</b>: 장기보유자 평단보다 ${ZT}% ~ ${ZB}% 낮은 가격대(온체인 분석에서 많이 보는 범위). 이 안에서는 장기 관점에서 조금씩 모아가기 좋은 구간으로 봅니다. "−10% 남음"은 지금 가격에서 그만큼 더 내려가야 닿는다는 뜻입니다. 단기 매매 판단(위 섹션들)과는 따로 보는 기준입니다.</p>
         <p class="small"><b>장기보유자 평단(Long-Term Holder Realized Price)</b>: 오래(보통 155일 이상) 들고 있는 사람들이 산 평균 가격. 가격이 이 선 아래면 장기보유자도 평균적으로 손실이라, 과거에는 큰 하락장의 바닥권에서 자주 나타났습니다.</p>
         <p class="small"><b>단기보유자 평단</b>: 최근(155일 미만)에 산 사람들의 평균 가격. 상승장에서는 지지, 하락장에서는 저항처럼 움직이는 경우가 많습니다.</p>
         <p class="small"><b>MVRV Z-score (참고용, 단기 방향 근거에는 넣지 않음)</b>: 시가총액이 '모두가 산 가격의 합(실현 시가총액)'보다 얼마나 위·아래에 있는지를 표준편차로 나눈 값. 0 아래는 평균 매입가보다 싸게 거래되는 상태입니다.</p>
@@ -858,9 +866,9 @@
     const hold = (i) => lt.holders.filter((r) => r[i] !== null).map((r) => ({ time: r[0], value: r[i] }));
     pc.addLineSeries({ color: LT_COLOR.lth, lineWidth: 2.25, priceLineVisible: false, lastValueVisible: true, title: "장기 평단" }).setData(hold(1));
     pc.addLineSeries({ color: LT_COLOR.sth, lineWidth: 2, priceLineVisible: false, lastValueVisible: true, title: "단기 평단" }).setData(hold(2));
-    const k = 1 - (summary.lt_accum_pct ?? 20) / 100;
-    pc.addLineSeries({ color: LT_COLOR.accum, lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: true, title: "모아가기 시작선" })
-      .setData(lt.holders.filter((r) => r[1] !== null).map((r) => ({ time: r[0], value: r[1] * k })));
+    const [ZT, ZB] = summary.lt_zone || [5, 20];
+    [[ZT, "구간 시작"], [ZB, "구간 바닥"]].forEach(([pct, name]) => pc.addLineSeries({ color: LT_COLOR.accum, lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: true, title: name })
+      .setData(lt.holders.filter((r) => r[1] !== null).map((r) => ({ time: r[0], value: r[1] * (1 - pct / 100) }))));
 
     // MVRV Z keeps one point per day (blank where not yet computable) so both panes share bar indices
     const zs = zc.addLineSeries({ color: "#2b3036", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true });

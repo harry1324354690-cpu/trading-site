@@ -116,25 +116,26 @@ def stop(zones):
 
 
 def longterm(price, oc):
-    """BTC only. Long-term accumulation gauge: price vs long-term holder cost.
-    Accumulation zone starts LT_ACCUM_BELOW_LTH_PCT below the LTH realized price; MVRV Z is context."""
+    """BTC only. Accumulation zone = LTH realized price -5% .. -20%; distances are from the current
+    price ('-10.4% 남음' = price has to fall 10.4% to get there). MVRV Z is context only."""
     if not oc:
         return None
     lth = (oc.get("lth_realized_price") or {}).get("value")
     z = (oc.get("mvrv_z") or {}).get("value")
-    k = C.LT_ACCUM_BELOW_LTH_PCT
     parts = []
     if lth:
-        line = lth * (1 - k / 100)
+        top, bot = lth * (1 - C.LT_ZONE_TOP_PCT / 100), lth * (1 - C.LT_ZONE_BOTTOM_PCT / 100)
         d_lth = (price - lth) / lth * 100
-        d_line = (price - line) / line * 100
-        if price <= line:
-            title = f"모아가기 구간 — 장기보유자 평단보다 {abs(d_lth):.0f}% 아래 (시작선 {fmt(line)})"
-        elif price <= lth:
-            title = f"모아가기 근접 — 시작선 {fmt(line)}까지 {d_line:+.1f}%"
+        to = lambda x: (x / price - 1) * 100
+        if price > top:
+            title = f"아직 모아가기 전 — 구간 시작 {fmt(top)}까지 {to(top):.1f}% 남음"
+        elif price >= bot:
+            title = f"모아가기 구간 안 — 장기보유자 평단보다 {abs(d_lth):.1f}% 아래"
         else:
-            title = f"아직 모아가기 전 — 장기보유자 평단 {fmt(lth)} 위 ({d_lth:+.1f}%)"
-        parts.append(f"장기보유자 평단 {fmt(lth)} 대비 {d_lth:+.1f}%")
+            title = f"구간 아래 — 장기보유자 평단보다 {abs(d_lth):.1f}% 아래 (깊은 저평가)"
+        parts.append(f"모아가기 구간 {fmt(top)} ~ {fmt(bot)} (장기 평단 −{C.LT_ZONE_TOP_PCT:g}% ~ −{C.LT_ZONE_BOTTOM_PCT:g}%)")
+        if bot <= price <= top:
+            parts.append(f"구간 바닥까지 {to(bot):.1f}% 남음")
     else:
         title = "장기보유자 평단 데이터 없음"
     if z is not None:

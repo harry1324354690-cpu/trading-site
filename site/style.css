@@ -280,3 +280,5 @@ dl.sumrows dd { text-align: right; }
 .w-up { color: #17803d; background: rgba(52, 199, 89, 0.13); }
 .w-down { color: #c8352b; background: rgba(255, 59, 48, 0.10); }
 .w-side { color: #55595f; background: rgba(0, 0, 0, 0.06); }
+
+.stat-big.zone { font-size: 22px; line-height: 1.25; }
