@@ -128,12 +128,12 @@ def longterm(price, oc):
         d_lth = (price - lth) / lth * 100
         to = lambda x: (x / price - 1) * 100
         if price > top:
-            title = f"아직 모아가기 전 — 구간 시작 {fmt(top)}까지 {to(top):.1f}% 남음"
+            title = f"아직 모아가기 전 — 모아가기 시작선 {fmt(top)}까지 {to(top):.1f}% 남음"
         elif price >= bot:
             title = f"모아가기 구간 안 — 장기보유자 평단보다 {abs(d_lth):.1f}% 아래"
         else:
             title = f"구간 아래 — 장기보유자 평단보다 {abs(d_lth):.1f}% 아래 (깊은 저평가)"
-        parts.append(f"모아가기 구간 {fmt(top)} ~ {fmt(bot)} (장기 평단 −{C.LT_ZONE_TOP_PCT:g}% ~ −{C.LT_ZONE_BOTTOM_PCT:g}%)")
+        parts.append(f"모아가기 시작선 {fmt(top)}(장기 평단 −{C.LT_ZONE_TOP_PCT:g}%) ~ 구간 바닥 {fmt(bot)}(−{C.LT_ZONE_BOTTOM_PCT:g}%) 사이가 좋은 구간")
         if bot <= price <= top:
             parts.append(f"구간 바닥까지 {to(bot):.1f}% 남음")
     else:
