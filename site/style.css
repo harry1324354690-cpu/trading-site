@@ -236,6 +236,7 @@ table.rec td { font-size: 13px; white-space: nowrap; padding-left: 4px; padding-
 .chart-card.white { background: #fff; border: 1px solid rgba(0, 0, 0, 0.06); }
 .box-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
 .box-layer i { position: absolute; border: 1.5px solid; border-radius: 4px; box-sizing: border-box; }
+.box-layer u { position: absolute; top: 0; bottom: 0; text-decoration: none; }
 .box-layer b { position: absolute; left: 4px; top: -18px; font-size: 11px; font-weight: 600; color: #3a3a3c; white-space: nowrap; }
 .tf-tiles.wide { max-width: none; margin: 18px 0 0; }
 dl.sumrows dt { color: var(--muted); }

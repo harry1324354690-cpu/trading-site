@@ -102,13 +102,15 @@ GRADE_ZONE = {"유력": 6.0, "충분": 3.5}            # zone score thresholds
 LT_ACCUM_BELOW_LTH_PCT = 20.0
 BACKTEST_YEARS = 3
 
-# 판단 근거 2 · 추세 구간 (engine/matrend.py), in ATR14 units:
-#   sideways = MA 7·21·60 within MAT_SQUEEZE ATR of each other; up/down = 7>21>60 (7<21<60) with
-#   MA7-MA60 at least MAT_GAP ATR; the state changes after a candidate held MAT_HOLD bars.
-# Chosen with research/ma_trend_research.py (258 settings, 6 symbols 4H): among settings where
-# sideways is visible (15-45% of bars) and trend stretches last 30+ bars (median), the best lower of
-# train/test average R as the entry filter. Neighbours (gap 1.0-1.25, squeeze 0.75-1.25) are similar.
+# 판단 근거 2 · 추세 구간 (engine/matrend.py):
+#   sideways = MA 7·21·60 all stayed inside a band of MAT_SQUEEZE x ATR over the last MAT_WINDOW bars;
+#   up/down = 7>21>60 (7<21<60) with MA7-MA60 at least MAT_GAP x ATR; a change needs MAT_HOLD bars.
+# The band is in ATR, i.e. a percentage scaled to each symbol's normal move (BTC 4H about 2.2%,
+# gold about 1.6%): a fixed % made KRW/JPY 1H 100% sideways and daily/weekly never sideways.
+# Chosen with research/ma_trend_research.py (385 settings: ATR, fixed %, own-history quantile).
 MAT_MAS = (7, 21, 60)
 MAT_GAP = 1.25
-MAT_SQUEEZE = 1.0
+MAT_SQUEEZE = 2.0
 MAT_HOLD = 3
+MAT_MODE = "atr"
+MAT_WINDOW = 12

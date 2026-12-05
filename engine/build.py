@@ -161,7 +161,7 @@ def timeframe_summary(f, r, dv, tf):
         },
         "last_bar": _t(f.index[-1]),
         "struct": {k: v for k, v in matrend.summary(f, line_from=len(f)).items()
-                   if k in ("state", "name", "text", "bars", "gap_atr", "spread_atr")},
+                   if k in ("state", "name", "text", "bars", "strength", "gap_pct", "band_pct")},
         "history": [{"t": _t(t), "label": l, "score": int(s)}
                     for t, l, s in zip(hist.index, hist["label"], hist["score"])],
         "divergences": [_div_json(d, tf) for d in dv if d["confirmed_i"] >= len(f) - C.HISTORY_BARS],
@@ -281,10 +281,10 @@ def rules_text():
             "방향 점수(−100~+100): 배열 30 · 유지 20 · 간격 15 · 기울기 15 · 휩쏘 적음 10 · 장기 배열 10 (상승 점수 − 하락 점수)",
         ]},
         {"h": "판단 근거 2 · 추세 구간 (이평 간격)", "items": [
-            f"횡보: 이평 {'·'.join(map(str, C.MAT_MAS))}의 최고–최저 폭이 ATR14의 {C.MAT_SQUEEZE:g}배 이하",
+            f"횡보: 최근 {C.MAT_WINDOW}봉 동안 이평 {'·'.join(map(str, C.MAT_MAS))}이 모두 ATR14 {C.MAT_SQUEEZE:g}배 폭(종목마다 %로 환산) 안에 있음",
             f"상승 추세: 7 > 21 > 60 정배열이고 7–60 간격이 ATR {C.MAT_GAP:g}배 이상. 하락 추세: 역배열로 대칭",
             f"위 조건이 {C.MAT_HOLD}봉 연속 이어져야 구간이 바뀜. 어느 조건에도 안 맞는 봉은 직전 구간을 이어 감",
-            "마감된 봉만 쓰므로 한 번 그려진 구간은 나중에 바뀌지 않음",
+            "마감된 봉만 쓰므로 한 번 그려진 구간은 나중에 바뀌지 않음. 추세 구간의 색이 진하면 7–60 간격이 12봉 전보다 넓음(강해짐), 연하면 좁음(약해짐)",
         ]},
         {"h": "다이버전스", "items": [
             f"좌우 {C.DIV_PIVOT}봉 기준 고·저점, {C.DIV_MIN_GAP}~{C.DIV_MAX_GAP}봉 간격. 상승: 가격 저점↓ RSI 저점↑, 첫 저점 RSI {C.DIV_BULL_RSI_MAX} 이하(과매도)만. 하락: 반대, 첫 고점 RSI {C.DIV_BEAR_RSI_MIN} 이상(과매수)만. 확정까지 {C.DIV_PIVOT}봉 지연",

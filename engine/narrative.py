@@ -53,7 +53,8 @@ def structure(s4, tfs):
     """판단 근거 2: MA-spread trend stretches on 4H (+ other timeframes in one line)."""
     ko = {"1h": "1시간", "1d": "일봉", "1w": "주봉"}
     rest = " · ".join(f"{ko[tf]} {tfs[tf]['struct']['name']}" for tf in ("1h", "1d", "1w") if tfs.get(tf, {}).get("struct"))
-    return {"title": f"4시간봉 {s4['text']}",
+    st = f" ({s4['strength']})" if s4.get("strength") else ""
+    return {"title": f"4시간봉 {s4['text']}{st}",
             "detail": f"다른 시간대: {rest}."}
 
 

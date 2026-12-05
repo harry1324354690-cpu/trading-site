@@ -109,7 +109,7 @@
           const kind = s.state > 0 ? "up" : s.state < 0 ? "down" : "side";
           return `<a class="tf-tile ${kind}" href="#s2" data-jump="s2"><span class="tf-k">${TF_KO[tf]}</span>
             <span class="tf-v">${esc(s.name)}</span>
-            <span class="tf-s">${s.bars}봉째 · 이평 ${STATE_KO[t.label]}</span></a>`;
+            <span class="tf-s">${s.bars}봉째${s.strength ? " · " + s.strength : ""}</span><span class="tf-s">이평 ${STATE_KO[t.label]}</span></a>`;
         }).join("")}</div>
         <ol class="glance">
           ${[["이평 배열", H.phase, 1], ["추세 구간", H.structure, 2], ["총정리", d.trend, 3], ["시간대 비교", H.compare, 4], ["다음 방향", H.direction, 5], ["살 곳", H.where, 6], ["손절", H.stop, 7], ["장기 관점", H.longterm, 8]].filter(([, h]) => h)
@@ -342,10 +342,11 @@
 
   // ---------- 2. market structure: sideways / up / down boxes ----------
   let structChart = null;
+  // fill per bar: [weakening (7–60 gap narrowing), strengthening (gap widening)]
   const BOX = {
-    0: { bg: "rgba(0,0,0,0.06)", bd: "rgba(0,0,0,0.28)", name: "횡보" },
-    1: { bg: "rgba(52,199,89,0.16)", bd: "rgba(31,157,85,0.7)", name: "상승 추세" },
-    "-1": { bg: "rgba(255,59,48,0.13)", bd: "rgba(224,69,58,0.7)", name: "하락 추세" },
+    0: { fill: ["rgba(0,0,0,0.07)", "rgba(0,0,0,0.07)"], bd: "rgba(0,0,0,0.28)", name: "횡보" },
+    1: { fill: ["rgba(52,199,89,0.10)", "rgba(52,199,89,0.32)"], bd: "rgba(31,157,85,0.75)", name: "상승 추세" },
+    "-1": { fill: ["rgba(255,59,48,0.08)", "rgba(255,59,48,0.28)"], bd: "rgba(224,69,58,0.75)", name: "하락 추세" },
   };
   function structBody(d) {
     const s = d.struct4h;
@@ -355,7 +356,9 @@
       <div class="card chart-card white">
         <div class="legend">
           <span><i style="background:#111"></i>4시간봉 종가</span>
-          ${[0, 1, -1].map((k) => `<span><i class="box" style="background:${BOX[k].bg};border:1px solid ${BOX[k].bd}"></i>${BOX[k].name}</span>`).join("")}
+          <span><i class="box" style="background:${BOX[0].fill[0]};border:1px solid ${BOX[0].bd}"></i>횡보</span>
+          <span><i class="box" style="background:${BOX[1].fill[1]};border:1px solid ${BOX[1].bd}"></i><i class="box" style="background:${BOX[1].fill[0]};border:1px solid ${BOX[1].bd}"></i>상승 추세 (진함 = 벌어지는 중 · 연함 = 좁아지는 중)</span>
+          <span><i class="box" style="background:${BOX[-1].fill[1]};border:1px solid ${BOX[-1].bd}"></i><i class="box" style="background:${BOX[-1].fill[0]};border:1px solid ${BOX[-1].bd}"></i>하락 추세</span>
         </div>
         <div id="structchart"></div>
       </div>
@@ -369,10 +372,12 @@
   }
   function structHow(s) {
     const P = s.params;
-    return `<p class="small" style="margin-top:8px"><b>횡보</b> — 이평 7·21·60의 맨 위–맨 아래 폭이 ATR ${P.squeeze}배 이하로 붙음 · 지금 ${s.spread_atr}배<br>
-      <b>상승·하락 추세</b> — 7·21·60 정배열·역배열이고 7–60 간격이 ATR ${P.gap}배 이상 · 지금 ${s.gap_atr > 0 ? "+" : ""}${s.gap_atr}배<br>
-      조건이 ${P.hold}봉 연속이어야 구간이 바뀌고, 어느 쪽에도 안 맞는 봉은 직전 구간을 이어 갑니다. 마감된 봉만 쓰므로 그려진 구간은 바뀌지 않습니다.
-      설정값은 6종목 백테스트로 골랐습니다.</p>`;
+    const sg = (x) => (x > 0 ? "+" : "") + x;
+    return `<p class="small" style="margin-top:8px"><b>횡보</b> — 최근 ${P.window}봉 동안 이평 7·21·60이 모두 <b>${s.squeeze_pct}%</b> 폭 안에 머묾 · 지금 ${s.band_pct}%<br>
+      <b>상승·하락 추세</b> — 7·21·60 정배열·역배열이고 7–60 간격이 <b>${s.gap_thr_pct}%</b> 이상 · 지금 ${sg(s.gap_pct)}%<br>
+      <b>색 진하기</b> — 추세 구간에서 7–60 간격이 12봉 전보다 넓으면 진하게(추세 강해짐), 좁으면 연하게(약해짐).<br>
+      기준 %는 종목마다 평소 움직임 크기(ATR)에 맞춰 정합니다(이 종목 4시간봉은 ATR의 ${P.squeeze}배 · ${P.gap}배). 같은 %를 모든 종목에 쓰면 원/달러·엔/달러는 늘 횡보, 일봉·주봉은 횡보가 거의 안 나와서입니다.
+      조건이 ${P.hold}봉 연속이어야 구간이 바뀌고, 마감된 봉만 쓰므로 그려진 구간은 바뀌지 않습니다.</p>`;
   }
   function drawStructChart(d) {
     if (structChart) { structChart.remove(); structChart = null; }
@@ -387,8 +392,20 @@
     structChart.applyOptions({ layout: { attributionLogo: false } });
     const line = structChart.addLineSeries({ color: "#111111", lineWidth: 2, priceLineVisible: false, lastValueVisible: true });
     line.setData(pts);
+    const index = new Map(pts.map((p, i) => [p.time, i]));
     const first = pts.length ? pts[0].time : 0;
-    const boxes = d.struct4h.boxes.map((b) => ({ ...b, a: Math.max(Date.parse(b.start) / 1000 + KST, first), z: Date.parse(b.end) / 1000 + KST }));
+    // each box in bar indices, with runs of equal strength inside it
+    const boxes = d.struct4h.boxes.map((b) => {
+      const i0 = index.get(Math.max(Date.parse(b.start) / 1000 + KST, first)), i1 = index.get(Date.parse(b.end) / 1000 + KST);
+      if (i0 === undefined || i1 === undefined) return null;
+      const runs = [];
+      for (let j = 0; j < (b.lv || "").length; j++) {
+        const v = b.lv[j] === "2" ? 1 : 0;
+        if (runs.length && runs[runs.length - 1][2] === v) runs[runs.length - 1][1] = i0 + j;
+        else runs.push([i0 + j, i0 + j, v]);
+      }
+      return { ...b, i0, i1, runs };
+    }).filter(Boolean);
     const layer = document.createElement("div");
     layer.className = "box-layer";
     el.appendChild(layer);
@@ -397,18 +414,20 @@
       if (!structChart) return;
       const plotW = el.clientWidth - structChart.priceScale("right").width();
       const half = (ts.options().barSpacing || 6) / 2;
+      const X = (i) => ts.logicalToCoordinate(i);
       layer.innerHTML = boxes.map((b) => {
-        let x1 = ts.timeToCoordinate(b.a), x2 = ts.timeToCoordinate(b.z);
-        if (x1 === null && x2 === null) return "";
-        if (x1 === null) x1 = 0;
-        if (x2 === null) x2 = plotW;
+        const l = Math.max(0, X(b.i0) - half), r = Math.min(plotW, X(b.i1) + half);
+        if (r - l < 1) return "";
         const y1 = line.priceToCoordinate(b.hi), y2 = line.priceToCoordinate(b.lo);
         if (y1 === null || y2 === null) return "";
-        const l = Math.max(0, x1 - half), r = Math.min(plotW, x2 + half);
-        if (r - l < 2) return "";
         const c = BOX[b.type];
+        const h = Math.max(4, y2 - y1);
+        const fills = b.runs.map(([a, z, v]) => {
+          const fl = Math.max(l, X(a) - half), fr = Math.min(r, X(z) + half);
+          return fr > fl ? `<u style="left:${fl - l}px;width:${fr - fl}px;background:${c.fill[v]}"></u>` : "";
+        }).join("");
         const label = r - l > 54 ? `<b>${c.name} ${b.bars}봉</b>` : "";
-        return `<i style="left:${l}px;width:${r - l}px;top:${y1}px;height:${Math.max(4, y2 - y1)}px;background:${c.bg};border-color:${c.bd}">${label}</i>`;
+        return `<i style="left:${l}px;width:${r - l}px;top:${y1}px;height:${h}px;border-color:${c.bd}">${fills}${label}</i>`;
       }).join("");
     };
     viewLast(structChart, pts.length, STRUCT_BARS);

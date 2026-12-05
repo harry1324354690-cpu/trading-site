@@ -106,8 +106,17 @@ def trade_rows(data, states):
     return out
 
 
-GRID = dict(mas=[(7, 21, 60)], order=[(), (120,)], gap=[0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0],
-            squeeze=[0.5, 0.75, 1.0, 1.25, 1.5, 2.0], hold=[3, 6, 9, 12], exit=["hold"])
+def grid():
+    out = []
+    spec = {
+        "atr": dict(window=[1, 6, 12], squeeze=[1.0, 1.5, 2.0, 3.0], gap=[1.0, 1.25, 1.5, 2.0]),
+        "pct": dict(window=[6, 12, 24], squeeze=[1, 2, 3, 5, 8, 10, 15], gap=[1, 2, 3, 5]),
+        "q": dict(window=[6, 12, 24], squeeze=[0.1, 0.2, 0.3, 0.4], gap=[0.4, 0.5, 0.6, 0.7, 0.8]),
+    }
+    for mode, g in spec.items():
+        for w, sq, gp, h in itertools.product(g["window"], g["squeeze"], g["gap"], [3, 6]):
+            out.append(MAParams(mode=mode, window=w, squeeze=sq, gap=gp, hold=h))
+    return out
 
 
 def main():
@@ -116,15 +125,12 @@ def main():
     rows = []
     base = {"MA regime(근거1)": {s: v[1]["state"].to_numpy() for s, v in data.items()}}
     combos = [("base", k, v) for k, v in base.items()]
-    for vals in itertools.product(*GRID.values()):
-        p = MAParams(**dict(zip(GRID, vals)))
-        if p.squeeze > p.gap:
-            continue
+    for p in grid():
         combos.append(("ma", p, {s: classify(v[0], p) for s, v in data.items()}))
     for kind, p, states in combos:
         q = seg_quality(data, states)
         tr = trade_rows(data, states)
-        row = {"name": p if kind == "base" else p.label(), **({} if kind == "base" else {k: (str(v) if k in ("mas", "order") else v) for k, v in p.__dict__.items()}), **q}
+        row = {"name": p if kind == "base" else p.label(), **({} if kind == "base" else {k: (str(v) if k == "mas" else v) for k, v in p.__dict__.items()}), **q}
         for k, (a, b) in tr.items():
             row.update({f"{k}_trn": a["n"], f"{k}_trw": a["win_rate"], f"{k}_tra": a["avg_r"],
                         f"{k}_ten": b["n"], f"{k}_tew": b["win_rate"], f"{k}_tea": b["avg_r"]})

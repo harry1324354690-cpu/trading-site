@@ -126,6 +126,19 @@ def test_matrend_squeeze_in_atr_units():
     assert list(MT.classify(f, p)) == [0, 0, 0]
 
 
+def test_matrend_band_over_window_and_strength(monkeypatch):
+    monkeypatch.setattr(MT, "STRENGTH_BARS", 1)
+    monkeypatch.setattr(MT, "STRENGTH_HOLD", 1)
+    p = MT.MAParams(gap=1.25, squeeze=2.0, hold=1, window=3)
+    # MAs inside a 1.5-wide band for 3 bars -> sideways; then MA7 jumps: band over the window grows
+    m7 = [100.0, 101.5, 100.5, 104, 105, 106]
+    f = _ma_frame(m7, [100.5] * 6, [100.0] * 6)
+    st = MT.classify(f, p)
+    assert st[2] == 0 and list(st[3:]) == [1, 1, 1]
+    lv = MT.strength(f, st, p)
+    assert lv[2] == 0 and lv[5] == 2  # gap widening -> strong
+
+
 def test_matrend_text():
     assert MT.describe([(0, 0, 28), (-1, 28, 38)]) == "28봉 횡보 → 10봉째 하락 추세"
     assert MT.segments(np.array([0, 0, 1, 1, 1])) == [(0, 0, 2), (1, 2, 5)]

@@ -1,14 +1,18 @@
-"""판단 근거 2: sideways / up trend / down trend from how close the short moving averages are.
+"""판단 근거 2: sideways / up trend / down trend from the short moving averages 7·21·60.
 
-Per bar (all in ATR14 units, so it works the same on every timeframe and symbol):
-  - spread = (highest - lowest of MA 7·21·60[·120]) / ATR
-  - up candidate:   7 > 21 > 60 (> 120) and (MA7 - MA60) / ATR >= gap
-  - down candidate: mirror
-  - sideways candidate: spread <= squeeze
-  - otherwise no candidate (the current state stays; with exit="align" a trend whose order
-    has broken becomes a sideways candidate)
-The state switches only after a candidate held `hold` bars in a row. Everything uses closed bars
-only, so a stretch drawn on the chart never changes afterwards (no repainting).
+  - band = how far apart 7·21·60 have been over the last `window` bars (highest of the three minus
+    lowest of the three over that window)
+  - gap  = MA7 - MA60
+  - sideways candidate: band small; up candidate: 7 > 21 > 60 and gap large; down: mirror
+  - otherwise no candidate and the current state stays
+Units (`mode`):
+  atr - band and gap in ATR14
+  pct - band and gap in % of price
+  q   - compared with this symbol/timeframe's own history: band at most its `squeeze` quantile,
+        |gap| at least its `gap` quantile (expanding window, so only past bars are used)
+The state switches only after a candidate held `hold` bars in a row. Closed bars only, so a stretch
+drawn on the chart never changes afterwards. Strength per trend bar: the 7–60 gap wider than
+STRENGTH_BARS bars ago (stronger) or narrower (weaker).
 """
 from dataclasses import dataclass, asdict
 
@@ -16,45 +20,93 @@ import numpy as np
 import pandas as pd
 
 KO = {0: "횡보", 1: "상승 추세", -1: "하락 추세"}
+STRENGTH_BARS = 12
+STRENGTH_HOLD = 3
+Q_MIN_BARS = 300
+UNIT = {"atr": "ATR", "pct": "%", "q": "분위"}
 
 
 @dataclass(frozen=True)
 class MAParams:
     mas: tuple = (7, 21, 60)
-    gap: float = 1.5        # trend: (MA7 - MA60) / ATR at least this
-    squeeze: float = 1.0    # sideways: spread of the MAs / ATR at most this
+    gap: float = 1.5        # trend: MA7-MA60 at least this (ATR / % / quantile of |gap|)
+    squeeze: float = 1.0    # sideways: band at most this (ATR / % / quantile of band)
     hold: int = 6           # bars a candidate must hold before the state changes
-    exit: str = "hold"      # hold: a trend stays until another candidate | align: broken order -> sideways
-    order: tuple = ()       # extra averages the trend order must include (e.g. (120,)); not in the squeeze
+    exit: str = "hold"
+    mode: str = "atr"
+    window: int = 1         # bars the band is measured over
 
     def label(self):
-        o = f" (+{'·'.join(map(str, self.order))} 순서)" if self.order else ""
-        return (f"이평 {'·'.join(map(str, self.mas))}{o} · 추세 간격 ≥{self.gap:g} ATR · 횡보 폭 ≤{self.squeeze:g} ATR · "
-                f"{self.hold}봉 유지 · 해제 {self.exit}")
+        u = UNIT[self.mode]
+        return (f"[{self.mode}] {self.window}봉 동안 7·21·60 폭 ≤{self.squeeze:g}{u} → 횡보 · "
+                f"7–60 간격 ≥{self.gap:g}{u} → 추세 · {self.hold}봉 유지")
 
 
 def chosen():
     from . import config as C
-    return MAParams(mas=tuple(C.MAT_MAS), gap=C.MAT_GAP, squeeze=C.MAT_SQUEEZE, hold=C.MAT_HOLD)
+    return MAParams(mas=tuple(C.MAT_MAS), gap=C.MAT_GAP, squeeze=C.MAT_SQUEEZE, hold=C.MAT_HOLD,
+                    mode=C.MAT_MODE, window=C.MAT_WINDOW)
+
+
+def measures(f, p: MAParams):
+    """(ok, up order, down order, gap, band) in the units of p.mode, plus gap and band in %."""
+    m = np.vstack([f[f"ma{n}"].to_numpy(dtype=float) for n in p.mas])
+    c = f["close"].to_numpy(dtype=float)
+    atr = f["atr"].to_numpy(dtype=float)
+    ok = np.isfinite(m).all(axis=0) & np.isfinite(atr) & (atr > 0)
+    up_ord = np.all(np.diff(m, axis=0) < 0, axis=0) & ok
+    dn_ord = np.all(np.diff(m, axis=0) > 0, axis=0) & ok
+    i60 = p.mas.index(60) if 60 in p.mas else len(p.mas) - 1
+    hi = pd.Series(m.max(axis=0)).rolling(p.window, min_periods=p.window).max().to_numpy()
+    lo = pd.Series(m.min(axis=0)).rolling(p.window, min_periods=p.window).min().to_numpy()
+    with np.errstate(invalid="ignore", divide="ignore"):
+        gap_pct = (m[0] - m[i60]) / c * 100
+        band_pct = (hi - lo) / c * 100
+        if p.mode == "atr":
+            gap, band = (m[0] - m[i60]) / atr, (hi - lo) / atr
+        else:
+            gap, band = gap_pct, band_pct
+    return ok, up_ord, dn_ord, gap, band, gap_pct, band_pct
 
 
 def raw_candidates(f, p: MAParams):
-    m = np.vstack([f[f"ma{n}"].to_numpy(dtype=float) for n in p.mas])
-    atr = f["atr"].to_numpy(dtype=float)
-    ok = np.isfinite(m).all(axis=0) & np.isfinite(atr) & (atr > 0)
-    mo = np.vstack([m] + [f[f"ma{n}"].to_numpy(dtype=float)[None] for n in p.order]) if p.order else m
-    ok &= np.isfinite(mo).all(axis=0)
-    up_ord = np.all(np.diff(mo, axis=0) < 0, axis=0)
-    dn_ord = np.all(np.diff(mo, axis=0) > 0, axis=0)
-    i60 = p.mas.index(60) if 60 in p.mas else len(p.mas) - 1
-    with np.errstate(invalid="ignore", divide="ignore"):
-        gap = (m[0] - m[i60]) / atr
-        spread = (m.max(axis=0) - m.min(axis=0)) / atr
-    cand = np.full(len(atr), 9, dtype=int)  # 9 = no candidate
-    cand[ok & (spread <= p.squeeze)] = 0
-    cand[ok & up_ord & (gap >= p.gap)] = 1
-    cand[ok & dn_ord & (gap <= -p.gap)] = -1
-    return cand, up_ord & ok, dn_ord & ok, gap, spread
+    ok, up_ord, dn_ord, gap, band, gap_pct, band_pct = measures(f, p)
+    if p.mode == "q":
+        thr_s = pd.Series(band).expanding(Q_MIN_BARS).quantile(p.squeeze).to_numpy()
+        thr_g = pd.Series(np.abs(gap)).expanding(Q_MIN_BARS).quantile(p.gap).to_numpy()
+    else:
+        thr_s, thr_g = np.full(len(gap), p.squeeze), np.full(len(gap), p.gap)
+    with np.errstate(invalid="ignore"):
+        side = ok & (band <= thr_s)
+        up = up_ord & (gap >= thr_g)
+        dn = dn_ord & (-gap >= thr_g)
+    cand = np.full(len(gap), 9, dtype=int)  # 9 = no candidate
+    cand[side] = 0
+    cand[up] = 1
+    cand[dn] = -1
+    return cand, up_ord, dn_ord, gap, band
+
+
+def strength(f, st, p: MAParams):
+    """Per bar: 0 sideways, 1 trend with the 7–60 gap narrowing, 2 trend with it widening
+    (|gap| vs STRENGTH_BARS ago; a change must hold STRENGTH_HOLD bars so the shading does not flicker)."""
+    _, _, _, _, _, gap_pct, _ = measures(f, p)
+    a = np.abs(gap_pct)
+    prev = pd.Series(a).shift(STRENGTH_BARS).to_numpy()
+    with np.errstate(invalid="ignore"):
+        raw = (a >= prev).astype(int)
+    lv, cur, cand, cnt = np.zeros(len(a), dtype=int), raw[0], raw[0], 0
+    for i, r in enumerate(raw):
+        if r == cur:
+            cnt = 0
+        elif r == cand:
+            cnt += 1
+        else:
+            cand, cnt = r, 1
+        if cand != cur and cnt >= STRENGTH_HOLD:
+            cur, cnt = cand, 0
+        lv[i] = cur
+    return np.where(st == 0, 0, lv + 1)
 
 
 def classify(f, p: MAParams = None):
@@ -113,19 +165,27 @@ def summary(f, p: MAParams = None, line_from=0):
     p = p or chosen()
     st = classify(f, p)
     segs = segments(st)
-    _, _, _, gap, spread = raw_candidates(f, p)
+    lv = strength(f, st, p)
+    _, _, _, _, _, gap_pct, band_pct = measures(f, p)
     times = f.index
     h, l = f["high"].to_numpy(), f["low"].to_numpy()
     boxes = [{"type": t, "start": times[a].isoformat(), "end": times[b - 1].isoformat(),
-              "lo": float(l[a:b].min()), "hi": float(h[a:b].max()), "bars": b - a}
+              "lo": float(l[a:b].min()), "hi": float(h[a:b].max()), "bars": b - a,
+              "lv": "".join(map(str, lv[max(a, line_from):b]))}
              for t, a, b in segs if b > line_from]
-    g, s = gap[-1], spread[-1]
+    g, s = gap_pct[-1], band_pct[-1]
+    atr_pct = float(f["atr"].iloc[-1] / f["close"].iloc[-1] * 100)
+    cur = int(st[-1])
     return {
-        "state": int(st[-1]), "name": KO[int(st[-1])],
+        "state": cur, "name": KO[cur],
         "text": describe(segs, 2) if len(segs) > 1 else describe(segs, 1),
         "bars": segs[-1][2] - segs[-1][1] if segs else 0,
-        "boxes": boxes, "pivots": [],
-        "gap_atr": round(float(g), 2) if np.isfinite(g) else None,
-        "spread_atr": round(float(s), 2) if np.isfinite(s) else None,
-        "params": {**asdict(p), "mas": list(p.mas), "order": list(p.order)},
+        "strength": ("" if cur == 0 else "강해지는 중" if lv[-1] == 2 else "약해지는 중"),
+        "boxes": boxes,
+        "gap_pct": round(float(g), 2) if np.isfinite(g) else None,
+        "band_pct": round(float(s), 2) if np.isfinite(s) else None,
+        # thresholds in % of price for this symbol/timeframe right now
+        "squeeze_pct": round(p.squeeze * atr_pct, 2) if p.mode == "atr" else p.squeeze,
+        "gap_thr_pct": round(p.gap * atr_pct, 2) if p.mode == "atr" else p.gap,
+        "params": {**asdict(p), "mas": list(p.mas)},
     }
