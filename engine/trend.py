@@ -21,7 +21,9 @@ import pandas as pd
 
 
 FEE = 0.0005  # per side (fee + slippage)
-MA_LEVELS = (60, 120, 224, 365)
+# averages that count as take-profit resistance / support, per timeframe
+LEVEL_MAS = {"4h": (120, 224, 365), "1d": (21, 60, 120, 224, 365), "1w": (21, 60, 120, 224, 365)}
+LEVEL_TEXT = "4시간봉 120·224·365선, 일봉·주봉 21·60·120·224·365선"
 TF_KO = {"4h": "4시간봉", "1d": "일봉", "1w": "주봉"}
 SETS = {"4h": ("4h",), "4h1d": ("4h", "1d"), "4h1d1w": ("4h", "1d", "1w"), "1d1w": ("1d", "1w")}
 
@@ -73,15 +75,15 @@ def htf_values(f4: pd.DataFrame, fh: pd.DataFrame, delta: str, cols) -> pd.DataF
 
 
 def level_table(f4, f1d=None, f1w=None, reg1d=None, reg1w=None):
-    """DataFrame on the 4H index: '4h_ma60' … '1w_ma365' plus 'd_state'/'d_align'/'w_state'/'w_align'."""
+    """DataFrame on the 4H index: '4h_ma120' … '1w_ma365' (LEVEL_MAS) plus 'd_state'/'d_align'/'w_state'/'w_align'."""
     out = pd.DataFrame(index=f4.index)
-    for n in MA_LEVELS:
+    for n in LEVEL_MAS["4h"]:
         out[f"4h_ma{n}"] = f4[f"ma{n}"]
     for tf, fh, delta in (("1d", f1d, "1D"), ("1w", f1w, "7D")):
         if fh is None:
             continue
-        v = htf_values(f4, fh, delta, [f"ma{n}" for n in MA_LEVELS])
-        for n in MA_LEVELS:
+        v = htf_values(f4, fh, delta, [f"ma{n}" for n in LEVEL_MAS[tf]])
+        for n in LEVEL_MAS[tf]:
             out[f"{tf}_ma{n}"] = v[f"ma{n}"]
     if reg1d is not None and f1d is not None:
         r = reg1d[["state", "align"]].copy()
@@ -363,4 +365,4 @@ def stats(trades):
 
 
 def params_dict(p: Params):
-    return asdict(p)
+    return {**asdict(p), "level_text": LEVEL_TEXT}

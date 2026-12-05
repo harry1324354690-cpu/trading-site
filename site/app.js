@@ -489,7 +489,7 @@
         <p class="ladder-now">현재가 ${fmt(current.price)}</p>
         <p class="row-sub">아래쪽 (하락 때 익절 후보)</p>
         <table class="prox ladder">${L.below.length ? L.below.slice(0, 5).map(row).join("") : `<tr><td class="note">아래쪽에 이평선 없음</td></tr>`}</table>
-        <p class="small">4시간봉·일봉·주봉의 60·120·224·365선. 진입가에서 ATR ${tr.params.min_dist_atr}개 안의 이평선은 건너뛰고 그다음 선이 익절가(봉마다 그 선을 따라감). 너머에 선이 없으면 3R. 흐린 줄은 일봉 이전 고점·저점(참고만).</p>
+        <p class="small">${tr.params.level_text || "4시간봉 120·224·365선, 일봉·주봉 21·60·120·224·365선"}. 진입가에서 ATR ${tr.params.min_dist_atr}개 안의 이평선은 건너뛰고 그다음 선이 익절가(봉마다 그 선을 따라감). 너머에 선이 없으면 3R. 흐린 줄은 일봉 이전 고점·저점(참고만).</p>
       </div>`;
   }
   function positionCard(tr) {
