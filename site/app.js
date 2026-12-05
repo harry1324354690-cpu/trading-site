@@ -79,6 +79,7 @@
       <section class="section alt" id="ai"><div class="wrap"></div></section>
       <section class="section easy"><div class="wrap">${easyBody()}</div></section>
       <section class="section alt"><div class="wrap rules">${rulesBody()}</div></section>`;
+    tintWords(app);
     drawChart(d);
     drawStructChart(d);
     drawPlanChart(d);
@@ -162,6 +163,45 @@
     crosshair: { mode: LW.CrosshairMode.Normal },
     handleScroll: { vertTouchDrag: false },
   }, extra || {});
+
+  // 상승 / 하락 / 횡보 words in plain text get a light highlighter so the leaning side shows at a glance
+  const TINT_RE = /(상승|하락)(?: 추세| 확정| 시도| 다이버전스| 근거| 유력| 충분| 쪽| 흐름)?|정배열|역배열|횡보/g;
+  const TINT_SKIP = ".rules,.easy,.step,h3.sub,tr.th,.row-sub,.plan h3,.lt-help,.chart-card,script,style,svg,button,canvas,.up-txt,.down-txt,.pill,.badge,.grade,.dstat,.tf-tile,.legend,.tabs,.w-up,.w-down,.w-side,[id$=chart],.tv-lightweight-charts,nav";
+  function tintWords(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (!/[상하횡정역]/.test(n.nodeValue) || n.parentElement.closest(TINT_SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n) => {
+      const t = n.nodeValue;
+      TINT_RE.lastIndex = 0;
+      if (!TINT_RE.test(t)) return;
+      TINT_RE.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let last = 0, m;
+      while ((m = TINT_RE.exec(t))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(t.slice(last, m.index)));
+        const w = m[0];
+        const span = document.createElement("span");
+        span.className = /상승|정배열/.test(w) ? "w-up" : /하락|역배열/.test(w) ? "w-down" : "w-side";
+        span.textContent = w;
+        frag.appendChild(span);
+        last = m.index + w.length;
+      }
+      if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));
+      n.parentNode.replaceChild(frag, n);
+    });
+  }
+
+  // every chart keeps empty space on the right (RIGHT_PAD of the visible width) so the last bar and
+  // the price labels are not squeezed against the axis
+  const RIGHT_PAD = 0.12;
+  function viewLast(c, len, bars) {
+    const n = Math.min(len, bars);
+    c.timeScale().setVisibleLogicalRange({ from: len - n, to: len - 1 + n * RIGHT_PAD / (1 - RIGHT_PAD) });
+  }
 
   // light vertical bands drawn over a chart (pointer-events off), positioned by bar index
   function bandLayer(c, el) {
@@ -292,7 +332,7 @@
     const paintMain = bandLayer(main, el), paintRsi = bandLayer(rsiC, rel);
     let bands = makeBands();
     const paint = () => { if (charts.length) { paintMain(bands); paintRsi(bands); } };
-    main.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - MAIN_BARS), to: bars.length + 2 });
+    viewLast(main, bars.length, MAIN_BARS);
     main.timeScale().subscribeVisibleLogicalRangeChange(paint);
     new ResizeObserver(() => requestAnimationFrame(paint)).observe(el);
     drawConnectors();
@@ -371,7 +411,7 @@
         return `<i style="left:${l}px;width:${r - l}px;top:${y1}px;height:${Math.max(4, y2 - y1)}px;background:${c.bg};border-color:${c.bd}">${label}</i>`;
       }).join("");
     };
-    ts.setVisibleLogicalRange({ from: Math.max(0, pts.length - STRUCT_BARS), to: pts.length + 2 });
+    viewLast(structChart, pts.length, STRUCT_BARS);
     ts.subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(paint));
     new ResizeObserver(() => requestAnimationFrame(paint)).observe(el);
     requestAnimationFrame(paint);
@@ -725,7 +765,7 @@
         return `<i class="${mine ? "mine" : ""}" style="top:${top}px;height:${h}px;width:${plotW}px;background:${HL[x.kind]}"><b>${esc(label)}</b></i>`;
       }).join("");
     };
-    planChart.timeScale().setVisibleLogicalRange({ from: bars.length - PLAN_BARS, to: bars.length + 2 });
+    viewLast(planChart, bars.length, PLAN_BARS);
     planChart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(paint));
     new ResizeObserver(() => requestAnimationFrame(paint)).observe(el);
     requestAnimationFrame(paint);
@@ -837,11 +877,9 @@
     const pc = ltCharts[0];
     if (!pc) return;
     const lt = d.longterm;
-    if (ltRange === "holders" && lt.holders.length) {
-      pc.timeScale().setVisibleRange({ from: lt.holders[0][0], to: lt.mvrv[lt.mvrv.length - 1][0] });
-    } else {
-      pc.timeScale().fitContent();
-    }
+    const len = lt.mvrv.length;
+    const i0 = ltRange === "holders" && lt.holders.length ? Math.max(0, lt.mvrv.findIndex((r) => r[0] >= lt.holders[0][0])) : 0;
+    viewLast(pc, len, len - i0);
   }
 
   // ---------- easy guide with worked examples (illustrative numbers, not market data) ----------
