@@ -23,12 +23,32 @@ def csv_path(sym, tf):
     return os.path.join(config.CACHE_DIR, f"{sym}_{tf}.csv")
 
 
+def clean_glitches(df):
+    """Yahoo sometimes returns impossible prints (KRW=X weekly close 0.11, low 3, high 21,353).
+    A bar whose close is under half or over double the median of its neighbours is dropped;
+    a high/low that far off is pulled back to the bar's open/close. Only used for symbols without
+    an exchange feed (crypto from Binance keeps real crash wicks such as March 2020)."""
+    if df is None or len(df) < 5:
+        return df
+    med = df["close"].rolling(9, center=True, min_periods=3).median()
+    r = df["close"] / med
+    df = df[(r > 0.5) & (r < 2)].copy()
+    med = med.loc[df.index]
+    body_hi, body_lo = df[["open", "close"]].max(axis=1), df[["open", "close"]].min(axis=1)
+    df.loc[df["high"] > med * 2, "high"] = body_hi
+    df.loc[df["low"] < med * 0.5, "low"] = body_lo
+    df.loc[(df["open"] / med > 2) | (df["open"] / med < 0.5), "open"] = df["close"]
+    return df
+
+
 def load_cached(sym, tf):
     p = csv_path(sym, tf)
     if not os.path.exists(p):
         return None
     df = pd.read_csv(p, index_col="open_time", parse_dates=["open_time"])
     df.index = pd.DatetimeIndex(df.index, tz="UTC") if df.index.tz is None else df.index
+    if "binance" not in config.SYMBOLS.get(sym, {}):
+        df = clean_glitches(df)
     return df
 
 

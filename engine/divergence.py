@@ -83,30 +83,36 @@ def find(df: pd.DataFrame, tf: str = "4h") -> list[dict]:
     return sorted(out, key=lambda d: d["confirmed_i"])
 
 
-def history_stats(divs, df):
-    """Per divergence record for the 'past record' table: what happened after confirmation."""
+OPP_WINDOW_X = 2  # opposite extreme (bull: RSI 75, bear: RSI 25) counted within 2x the expiry window
+
+
+def history_stats(divs, df, tf="4h"):
+    """Per finished divergence: did RSI reach 50 (its job), did it reach the opposite extreme,
+    and the return of a trade in its direction (bull = long, bear = short) from the confirmation
+    close to the close where it ended (RSI 50 reached or expired). Fees not included."""
     c = df["close"].to_numpy()
+    rsi = df["rsi"].to_numpy()
+    win = C.DIV_MAX_AGE.get(tf, 30) * OPP_WINDOW_X
     rows = []
     for d in divs:
         if d["status"] == "active":
             continue
         sgn = 1 if d["type"] == "bull" else -1
-        j = d["end_life_i"]
-        rows.append({"type": d["type"], "status": d["status"], "bars": d["age"],
-                     "move": float((c[j] / c[d["confirmed_i"]] - 1) * 100 * sgn)})
+        ci, j = d["confirmed_i"], d["end_life_i"]
+        seg = rsi[ci:ci + win + 1]
+        opp = bool(np.any(seg >= C.DIV_BEAR_RSI_MIN)) if sgn == 1 else bool(np.any(seg <= C.DIV_BULL_RSI_MAX))
+        rows.append({"type": d["type"], "status": d["status"], "opp": opp,
+                     "ret": float((c[j] / c[ci] - 1) * 100 * sgn)})
     return rows
 
 
 def record_summary(rows):
-    """Table row: how past divergences ended (pooled or one symbol)."""
-    import numpy as np
-    out = {"n": len(rows)}
-    for key in ("done", "expired"):
-        sub = [r for r in rows if r["status"] == key]
-        mv = np.array([r["move"] for r in sub])
-        out[key] = {"n": len(sub),
-                    "bars_med": int(np.median([r["bars"] for r in sub])) if sub else None,
-                    "move_med": round(float(np.median(mv)), 2) if sub else None,
-                    "right_pct": round(float((mv > 0).mean() * 100), 1) if sub else None}
-    out["done_pct"] = round(out["done"]["n"] / len(rows) * 100, 1) if rows else None
-    return out
+    """Table row (pooled or one symbol)."""
+    if not rows:
+        return {"n": 0}
+    r = np.array([x["ret"] for x in rows])
+    return {"n": len(rows),
+            "done_pct": round(sum(x["status"] == "done" for x in rows) / len(rows) * 100, 1),
+            "opp_pct": round(sum(x["opp"] for x in rows) / len(rows) * 100, 1),
+            "ret_avg": round(float(r.mean()), 2),
+            "win_pct": round(float((r > 0).mean() * 100), 1)}

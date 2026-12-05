@@ -103,3 +103,15 @@ def test_yahoo_repairs_high_low_but_keeps_close():
     r = df.iloc[0]
     assert (r["close"], r["high"], r["low"]) == (1325.52, 1346.58, 1325.52)
     assert df.attrs["repaired"] == 1
+
+
+def test_clean_glitches_drops_bad_close_and_clips_wicks():
+    import pandas as pd
+    from engine.fetch import clean_glitches
+    c = [1100, 1105, 1102, 0.11, 1108, 1110, 1107, 1112, 1109.0]
+    df = pd.DataFrame({"open": c, "high": [x + 5 for x in c], "low": [x - 5 for x in c], "close": c},
+                      index=pd.date_range("2017-01-01", periods=9, freq="7D"))
+    df.iloc[6, df.columns.get_loc("high")] = 21353.0
+    out = clean_glitches(df)
+    assert len(out) == 8 and out["close"].min() > 1000
+    assert out["high"].max() < 1200

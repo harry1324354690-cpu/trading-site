@@ -98,7 +98,7 @@ def analyze_symbol(sym):
         "struct4h": matrend.summary(f4, line_from=max(0, len(f4) - C.LINE_BARS)),
         "trend": None,  # filled in run(): needs every symbol's sideways history
         "_work": (f4, r4, lv, side_done, side_cur),
-        "_divhist": {tf: divergence.history_stats(divs[tf], frames[tf]) for tf in frames},
+        "_divhist": {tf: divergence.history_stats(divs[tf], frames[tf], tf) for tf in frames},
         "div_active": [_div_json(d, tf) for tf in ("1h", "4h", "1d", "1w") if tf in divs
                        for d in divs[tf] if d["status"] == "active"],
         "line4h": [[int(t.timestamp()), float(c)] for t, c in f4["close"].iloc[-C.LINE_BARS:].items()],

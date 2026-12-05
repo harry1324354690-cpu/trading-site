@@ -261,3 +261,18 @@ def test_mvrv_z_from_coinmetrics_rows():
     expected = (last["market_cap"] - last["realized_cap"]) / df["market_cap"].std()
     assert abs(last["mvrv_z"] - expected) < 1e-9
     assert np.isnan(df["mvrv_z"].iloc[0])  # needs 30 days of history first
+
+
+def test_divergence_record_long_short_return_and_rsi_targets():
+    import pandas as pd
+    from engine import divergence as DV
+    idx = pd.date_range("2025-01-01", periods=10, freq="4h")
+    df = pd.DataFrame({"close": [100, 100, 102, 104, 103, 101, 100, 99, 98, 97.0],
+                       "rsi": [20, 22, 40, 55, 70, 76, 60, 50, 45, 40.0]}, index=idx)
+    bull = {"type": "bull", "status": "done", "confirmed_i": 1, "end_life_i": 3}
+    bear = {"type": "bear", "status": "expired", "confirmed_i": 5, "end_life_i": 9}
+    rows = DV.history_stats([bull, bear], df, "4h")
+    assert rows[0]["opp"] is True and abs(rows[0]["ret"] - 4.0) < 1e-9        # long 100 -> 104
+    assert rows[1]["opp"] is False and abs(rows[1]["ret"] - (1 - 97 / 101) * 100) < 1e-9  # short 101 -> 97
+    s = DV.record_summary(rows)
+    assert s["n"] == 2 and s["done_pct"] == 50.0 and s["win_pct"] == 100.0

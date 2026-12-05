@@ -637,18 +637,22 @@
     const R = d.div_record;
     if (!R) return "";
     const pct = (x) => (x === null || x === undefined ? "-" : x + "%");
-    const mv = (x) => (x === null || x === undefined ? "-" : (x > 0 ? "+" : "") + x.toFixed(2) + "%");
+    const ret = (x) => (x === null || x === undefined ? "-" : `<span class="${x > 0 ? "up-txt" : x < 0 ? "down-txt" : ""}">${x > 0 ? "+" : ""}${x.toFixed(2)}%</span>`);
     const row = (tf, k) => {
       const x = R[tf][k];
-      if (!x.n) return `<tr><td>${TF_KO[tf]}</td><td colspan="6" class="note">기록 없음</td></tr>`;
-      return `<tr><td>${TF_KO[tf].replace("시간봉", "H")}</td><td>${x.n}</td><td>${pct(x.done_pct)}</td><td>${x.done.bars_med ?? "-"}봉</td>
-        <td>${mv(x.done.move_med)}</td><td>${pct(x.done.right_pct)}</td><td>${x.expired.n}회 <span class="down-txt">${mv(x.expired.move_med)}</span></td></tr>`;
+      if (!x.n) return `<tr><td>${TF_KO[tf]}</td><td colspan="5" class="note">기록 없음</td></tr>`;
+      return `<tr><td>${TF_KO[tf].replace("시간봉", "H")}</td><td>${x.n}</td><td><b>${pct(x.done_pct)}</b></td><td>${pct(x.opp_pct)}</td>
+        <td>${ret(x.ret_avg)}</td><td>${pct(x.win_pct)}</td></tr>`;
     };
-    const head = `<tr class="th"><td></td><td>횟수</td><td>${summary.div.done_rsi} 도달</td><td>걸린 봉</td><td>그때 가격</td><td>맞음</td><td>만료·가격</td></tr>`;
+    const D = summary.div;
+    const head = `<tr class="th"><td></td><td>횟수</td><td>RSI ${D.done_rsi} 도달</td><td>RSI ${D.bear_min}·${D.bull_max} 도달</td><td>평균 수익률</td><td>수익 비율</td></tr>`;
     const tfs = ["1h", "4h", "1d", "1w"];
     return `
       <h3 class="sub">다이버전스 과거 기록 <span class="note">갱신할 때마다 다시 계산</span></h3>
-      <p class="small" style="margin:0 0 10px">가격 변화는 확정 때 대비, 다이버전스 방향이면 +. "맞음" = RSI ${summary.div.done_rsi}에 닿았을 때 그 방향으로 가 있던 비율. 만료 기간 1H ${summary.div.max_age["1h"]} · 4H ${summary.div.max_age["4h"]} · 일봉 ${summary.div.max_age["1d"]} · 주봉 ${summary.div.max_age["1w"]}봉.</p>
+      <p class="small" style="margin:0 0 10px">
+        <b>RSI ${D.done_rsi} 도달</b> = 다이버전스가 제 역할을 한 비율(정한 기간 안: 1H ${D.max_age["1h"]} · 4H ${D.max_age["4h"]} · 일봉 ${D.max_age["1d"]} · 주봉 ${D.max_age["1w"]}봉).
+        <b>RSI ${D.bear_min}·${D.bull_max} 도달</b> = 반대편 끝까지 간 비율(상승 다이버전스는 ${D.bear_min}, 하락은 ${D.bull_max} · 그 기간의 2배 안).<br>
+        <b>평균 수익률</b> = 확정 봉 종가에 상승 다이버전스는 롱, 하락 다이버전스는 숏으로 들어가 RSI ${D.done_rsi} 도달(못 가면 기간 만료) 때 종가로 나왔을 때 한 번 평균(수수료 제외). <b>수익 비율</b> = 그중 수익으로 끝난 비율.</p>
       <div class="grid2 plans">
         <div class="card"><div class="ev-title">6종목 전체</div><table class="prox rec">${head}${tfs.map((tf) => row(tf, "all")).join("")}</table></div>
         <div class="card"><div class="ev-title">${esc(d.name)}</div><table class="prox rec">${head}${tfs.map((tf) => row(tf, "symbol")).join("")}</table></div>
