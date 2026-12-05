@@ -54,8 +54,7 @@ def structure(s4, tfs):
     ko = {"1h": "1시간", "1d": "일봉", "1w": "주봉"}
     rest = " · ".join(f"{ko[tf]} {tfs[tf]['struct']['name']}" for tf in ("1h", "1d", "1w") if tfs.get(tf, {}).get("struct"))
     return {"title": f"4시간봉 {s4['text']}",
-            "detail": f"지금 7–60 간격 {s4['gap_atr']:+g} ATR, 7·21·60 폭 {s4['spread_atr']:g} ATR "
-                      f"(횡보 ≤{C.MAT_SQUEEZE:g} · 추세 ≥{C.MAT_GAP:g}). 다른 시간대: {rest}."}
+            "detail": f"다른 시간대: {rest}."}
 
 
 def compare(tfs):
@@ -97,9 +96,9 @@ def where(zones):
 
 
 def _plan_text(p):
-    t = f"1차 목표 {fmt(p['target'])}" if p["target"] else (p["note"] or "목표 없음")
-    rr = f"손익비 {p['rr']} ({p['rr_label']})" if p["rr"] is not None else "손익비 계산 불가"
-    return f"진입(구간 가운데) {fmt(p['entry'])} · {t} · {rr}"
+    t = f"1차 목표 {fmt(p['target'])}" if p["target"] else "목표 없음"
+    rr = f" · 손익비 {p['rr']} ({p['rr_label']})" if p["rr"] is not None else ""
+    return f"진입 {fmt(p['entry'])} · {t}{rr}"
 
 
 def stop(zones):
@@ -111,7 +110,7 @@ def stop(zones):
         return {"title": f"매수 기준 {fmt(b['stop'])} 아래로 마감하면 틀린 것", "detail": detail}
     if s:
         return {"title": f"매도 기준 {fmt(s['stop'])} 위로 마감하면 틀린 것",
-                "detail": f"매수 구간이 없어 매도 쪽만 표시. 매도 구간 위 끝 + 4H ATR {C.STOP_ATR:g}개. {_plan_text(s)}."}
+                "detail": f"매도 구간 위 끝 + 4H ATR {C.STOP_ATR:g}개. {_plan_text(s)}."}
     return {"title": "손절 위치 없음", "detail": "위아래 20% 안에 근거가 없어 구간을 만들 수 없음."}
 
 
@@ -121,7 +120,6 @@ def longterm(price, oc):
     if not oc:
         return None
     lth = (oc.get("lth_realized_price") or {}).get("value")
-    sth = (oc.get("sth_realized_price") or {}).get("value")
     z = (oc.get("mvrv_z") or {}).get("value")
     k = C.LT_ACCUM_BELOW_LTH_PCT
     parts = []
@@ -135,20 +133,13 @@ def longterm(price, oc):
             title = f"모아가기 근접 — 시작선 {fmt(line)}까지 {d_line:+.1f}%"
         else:
             title = f"아직 모아가기 전 — 장기보유자 평단 {fmt(lth)} 위 ({d_lth:+.1f}%)"
-        parts.append(f"장기보유자 평단 {fmt(lth)} 대비 {d_lth:+.1f}%, 모아가기 시작선(평단 −{k:g}%) {fmt(line)}")
+        parts.append(f"장기보유자 평단 {fmt(lth)} 대비 {d_lth:+.1f}%")
     else:
         title = "장기보유자 평단 데이터 없음"
     if z is not None:
         zone = "저평가 영역(0 미만)" if z < C.MVRV_CHEAP else "과열 영역(3 초과)" if z > C.MVRV_HOT else "중립(0~3)"
         parts.append(f"참고: MVRV Z {z:+.2f} {zone}")
-    if sth:
-        parts.append(f"단기보유자 평단 {fmt(sth)}")
-    dates = []
-    if lth:
-        dates.append(f"평단 {oc['lth_realized_price']['date']} 기준(무료 데이터 약 1주 지연)")
-    if z is not None:
-        dates.append(f"MVRV Z {oc['mvrv_z']['date']} 기준")
-    return {"title": title, "detail": " · ".join(parts) + ". " + ", ".join(dates) + "."}
+    return {"title": title, "detail": " · ".join(parts) + "."}
 
 
 def build(res):

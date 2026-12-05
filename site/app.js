@@ -108,7 +108,7 @@
           const kind = s.state > 0 ? "up" : s.state < 0 ? "down" : "side";
           return `<a class="tf-tile ${kind}" href="#s2" data-jump="s2"><span class="tf-k">${TF_KO[tf]}</span>
             <span class="tf-v">${esc(s.name)}</span>
-            <span class="tf-s">${esc(s.text)}</span><span class="tf-s">이평 ${STATE_KO[t.label]}</span></a>`;
+            <span class="tf-s">${s.bars}봉째 · 이평 ${STATE_KO[t.label]}</span></a>`;
         }).join("")}</div>
         <ol class="glance">
           ${[["이평 배열", H.phase, 1], ["추세 구간", H.structure, 2], ["총정리", d.trend, 3], ["시간대 비교", H.compare, 4], ["다음 방향", H.direction, 5], ["살 곳", H.where, 6], ["손절", H.stop, 7], ["장기 관점", H.longterm, 8]].filter(([, h]) => h)
@@ -309,13 +309,6 @@
   };
   function structBody(d) {
     const s = d.struct4h;
-    const tiles = ["1h", "4h", "1d", "1w"].map((tf) => {
-      const t = d.timeframes[tf];
-      if (!t || !t.struct) return "";
-      return `<div class="tf-tile ${t.struct.state > 0 ? "up" : t.struct.state < 0 ? "down" : "side"}"><span class="tf-k">${TF_KO[tf]}</span>
-        <span class="tf-v">${esc(t.struct.name)}</span><span class="tf-s">${esc(t.struct.text)}</span></div>`;
-    }).join("");
-    const P = s.params;
     const byl = d.trend ? d.trend.sideways.by_length : null;
     const bl = (rows_) => rows_.filter((r) => r.n).map((r) => `<tr><td>${r.range[0]}${r.range[1] ? "~" + (r.range[1] - 1) : "+"}봉</td><td>${r.n}</td><td class="up-txt">${r.up}</td><td class="down-txt">${r.down}</td></tr>`).join("");
     return `
@@ -326,28 +319,20 @@
         </div>
         <div id="structchart"></div>
       </div>
-      <p class="small" style="margin-top:10px">지금 4시간봉 7–60 간격 <b>${s.gap_atr > 0 ? "+" : ""}${s.gap_atr} ATR</b> · 7·21·60 폭 <b>${s.spread_atr} ATR</b>
-        (횡보 ≤ ${P.squeeze} · 추세 ≥ ${P.gap}, ${P.hold}봉 연속). 시각은 한국 시간. 축소하면 더 이전 구간도 보입니다.</p>
-      <div class="tf-tiles wide">${tiles}</div>
-      <div class="grid2 plans" style="margin-top:16px">
-        ${sidewaysCard(d.trend && d.trend.sideways) || `<div class="card"><div class="ev-title">구분 방법</div>${structHow(s)}</div>`}
-        ${byl ? `<div class="card"><div class="ev-title">횡보가 끝난 뒤 어느 쪽 추세가 나왔나</div>
-          <table class="prox"><tr class="th"><td>횡보 길이</td><td>횟수</td><td>상승</td><td>하락</td></tr>${bl(byl.all)}</table>
-          <p class="small">6종목 4시간봉 전체. ${esc(d.name)}만:</p>
-          <table class="prox"><tr class="th"><td>횡보 길이</td><td>횟수</td><td>상승</td><td>하락</td></tr>${bl(byl.symbol)}</table>
-          <p class="small">갱신할 때마다 쌓인 데이터로 다시 셉니다.</p></div>` : ""}
-      </div>
-      ${d.trend && d.trend.sideways.active ? `<div class="card" style="margin-top:16px"><div class="ev-title">구분 방법</div>${structHow(s)}</div>` : ""}`;
+      ${sidewaysCard(d.trend && d.trend.sideways) ? `<div class="grid2 plans" style="margin-top:16px">${sidewaysCard(d.trend.sideways)}<div class="card"><div class="ev-title">구분 방법</div>${structHow(s)}</div></div>` : ""}
+      ${byl ? `<h3 class="sub">횡보가 끝난 뒤 어느 쪽 추세가 나왔나 <span class="note">횡보 길이별 · 갱신할 때마다 다시 셈</span></h3>
+      <div class="grid2 plans">
+        <div class="card"><div class="ev-title">6종목 전체</div><table class="prox"><tr class="th"><td>횡보 길이</td><td>횟수</td><td>상승</td><td>하락</td></tr>${bl(byl.all)}</table></div>
+        <div class="card"><div class="ev-title">${esc(d.name)}</div><table class="prox"><tr class="th"><td>횡보 길이</td><td>횟수</td><td>상승</td><td>하락</td></tr>${bl(byl.symbol)}</table></div>
+      </div>` : ""}
+      ${sidewaysCard(d.trend && d.trend.sideways) ? "" : `<div class="card" style="margin-top:16px"><div class="ev-title">구분 방법</div>${structHow(s)}</div>`}`;
   }
   function structHow(s) {
     const P = s.params;
-    return `<p class="small" style="margin-top:8px"><b>단기 이평선 7·21·60이 얼마나 붙어 있고 얼마나 벌어졌는지</b>로 나눕니다(변동폭 ATR 기준이라 종목·시간대가 달라도 같은 잣대).</p>
-      <p class="small"><b>횡보</b>: 7·21·60의 맨 위–맨 아래 폭이 ATR <b>${P.squeeze}배</b> 이하로 붙음.<br>
-      <b>상승 추세</b>: 7 &gt; 21 &gt; 60 정배열이고 7–60 간격이 ATR <b>${P.gap}배</b> 이상. <b>하락 추세</b>는 역배열로 대칭.<br>
-      이 조건이 <b>${P.hold}봉 연속</b>이어야 구간이 바뀌고, 어느 조건에도 안 맞는 봉(배열이 엉켰지만 아직 벌어진 상태)은 직전 구간을 이어 갑니다.
-      마감된 봉만 쓰므로 한 번 그려진 구간은 나중에 바뀌지 않습니다.</p>
-      <p class="small">이평 3개/4개(120 포함), 간격 0.75~3 ATR, 폭 0.5~2 ATR, 3~12봉 유지 428가지를 6종목 4시간봉으로 비교해,
-      횡보가 보이면서(전체의 15~45%) 추세 구간이 30봉 이상 이어지는 설정 중 아래 익절 기준의 필터로 썼을 때 성과가 가장 좋은 값을 골랐습니다.</p>`;
+    return `<p class="small" style="margin-top:8px"><b>횡보</b> — 이평 7·21·60의 맨 위–맨 아래 폭이 ATR ${P.squeeze}배 이하로 붙음 · 지금 ${s.spread_atr}배<br>
+      <b>상승·하락 추세</b> — 7·21·60 정배열·역배열이고 7–60 간격이 ATR ${P.gap}배 이상 · 지금 ${s.gap_atr > 0 ? "+" : ""}${s.gap_atr}배<br>
+      조건이 ${P.hold}봉 연속이어야 구간이 바뀌고, 어느 쪽에도 안 맞는 봉은 직전 구간을 이어 갑니다. 마감된 봉만 쓰므로 그려진 구간은 바뀌지 않습니다.
+      설정값은 6종목 백테스트로 골랐습니다.</p>`;
   }
   function drawStructChart(d) {
     if (structChart) { structChart.remove(); structChart = null; }
@@ -441,11 +426,11 @@
       <div class="card">
         <div class="ev-title">익절 후보 — 이평선 저항·지지 <span class="note">${tr.params.cluster_pct}% 안에 겹치면 한 줄</span></div>
         <p class="row-sub" style="margin-top:10px">위쪽 (상승 때 익절 후보)</p>
-        <table class="prox ladder">${L.above.length ? L.above.slice(0, 5).reverse().map(row).join("") : `<tr><td class="note">위쪽에 이평선 없음 (모든 이평선 위)</td></tr>`}</table>
+        <table class="prox ladder">${L.above.length ? L.above.slice(0, 5).reverse().map(row).join("") : `<tr><td class="note">위쪽에 이평선 없음</td></tr>`}</table>
         <p class="ladder-now">현재가 ${fmt(current.price)}</p>
-        <table class="prox ladder">${L.below.length ? L.below.slice(0, 5).map(row).join("") : `<tr><td class="note">아래쪽에 이평선 없음</td></tr>`}</table>
         <p class="row-sub">아래쪽 (하락 때 익절 후보)</p>
-        <p class="small">4시간봉·일봉·주봉의 60·120·224·365선. 흐린 줄은 일봉 이전 고점·저점(참고용). 진입가에서 ATR ${tr.params.min_dist_atr}개보다 가까운 이평선은 횡보 안에 뭉친 것으로 보고 건너뛰고, 그 다음 이평선을 익절가로 씁니다(겹친 이평선은 가까운 쪽 끝). 익절가는 그 이평선의 매 봉 값을 따라갑니다. 진입가 너머에 이평선이 없으면 손절 폭의 3배(3R)를 익절가로 씁니다. 일봉 이전 고점·저점은 참고로만 표시합니다(익절 기준으로 넣으면 백테스트가 나빠짐).</p>
+        <table class="prox ladder">${L.below.length ? L.below.slice(0, 5).map(row).join("") : `<tr><td class="note">아래쪽에 이평선 없음</td></tr>`}</table>
+        <p class="small">4시간봉·일봉·주봉의 60·120·224·365선. 진입가에서 ATR ${tr.params.min_dist_atr}개 안의 이평선은 건너뛰고 그다음 선이 익절가(봉마다 그 선을 따라감). 너머에 선이 없으면 3R. 흐린 줄은 일봉 이전 고점·저점(참고만).</p>
       </div>`;
   }
   function positionCard(tr) {
@@ -464,7 +449,7 @@
       <div class="card plan">
         <h3>${tr.stage === "sideways" ? "지금 횡보 구간" : "직전 횡보 구간"}</h3>
         <p class="range num">${fmt(lv.range_lo)} ~ ${fmt(lv.range_hi)}</p>
-        <p class="row-sub">${tr.stage === "sideways" ? "이 구간을 벗어나며 4시간봉 7·21·60이 확정되면 추세 시작으로 봅니다. 그때 진입가 너머 첫 이평선 저항이 익절가가 됩니다." : esc(tr.detail)}</p>
+        <p class="row-sub">이평 배열 확정 전 마지막 횡보의 위·아래 끝입니다.</p>
         ${lv.target !== undefined ? `<p class="row-sub">익절 후보: ${esc(lv.target_names)} ${fmt(lv.target)}</p>` : ""}
       </div>`;
     return "";
@@ -477,21 +462,17 @@
     const rows = (tr.trades || []).slice().reverse().slice(0, 8).map((t) => `
       <tr><td>${kst(t.time, true).slice(2)}</td><td>${t.dir === 1 ? '<span class="up-txt">매수</span>' : '<span class="down-txt">매도</span>'}</td>
       <td class="small">${esc(t.target_names)}</td><td>${RES_KO[t.result]}</td><td class="${t.r > 0 ? "up-txt" : "down-txt"}">${t.r > 0 ? "+" : ""}${t.r.toFixed(2)}R</td></tr>`).join("");
-    const bl = (rows_) => rows_.filter((r) => r.n).map((r) => `<tr><td>${r.range[0]}${r.range[1] ? "~" + (r.range[1] - 1) : "+"}봉</td><td>${r.n}</td><td class="up-txt">${r.up}</td><td class="down-txt">${r.down}</td></tr>`).join("");
-    const byl = tr.sideways.by_length;
     return `
       <div class="grid2 plans">
-        <div class="stack">${summaryRows(d)}${positionCard(tr)}</div>
-        ${ladderCard(tr)}
-      </div>
-      <div class="grid2 plans" style="margin-top:16px">
+        <div class="stack">${summaryRows(d)}${positionCard(tr)}
         <div class="card">
-          <div class="ev-title">이 기준의 지난 백테스트</div>
-          <p class="row-main" style="margin:10px 0 2px">6종목 전체: ${statLine(bt.all)}</p>
+          <div class="ev-title">이 기준의 지난 백테스트 <span class="note">${bt.years}년</span></div>
+          <p class="row-main" style="margin:10px 0 2px">6종목: ${statLine(bt.all)}</p>
           <p class="row-main" style="margin:0 0 10px">${esc(d.name)}: ${statLine(bt.symbol)}${bt.symbol.n && bt.symbol.n < 15 ? ' <span class="note">(표본 적음)</span>' : ""}</p>
-          <table class="prox"><tr class="th"><td>연도</td><td>횟수</td><td>승률</td><td>평균</td></tr>${years}</table>
-          <p class="small">R = 손절 폭 1개만큼의 손익. 수수료·슬리피지(한쪽 0.05%)를 빼고, 한 봉에서 손절과 익절이 함께 닿으면 손절로 셌습니다. 확정 한 번에 한 번만 진입. 이 종목 4시간봉은 ${kst(d.stats.from, true).slice(0, 10)}부터 있습니다(금·은·환율은 무료 데이터가 약 2년치뿐). 표는 갱신할 때마다 최신 데이터로 다시 계산됩니다 · 기준 ${kst(d.timeframes["4h"].last_bar, true)}.</p>
-        </div>
+          <table class="prox"><tr class="th"><td>연도 (6종목)</td><td>횟수</td><td>승률</td><td>평균</td></tr>${years}</table>
+          <p class="small">R = 손절 폭 1개만큼의 손익. 수수료 포함, 한 봉에서 손절·익절이 함께 닿으면 손절로 셈. 갱신할 때마다 다시 계산.</p>
+        </div></div>
+        ${ladderCard(tr)}
       </div>
       <div class="card" style="margin-top:16px">
         <div class="ev-title">${esc(d.name)} 최근 거래 <span class="note">차트의 ▲▼ 표시</span></div>
@@ -559,19 +540,12 @@
         </div>
       </div>
       ${dr.na.length ? `<p class="small" style="margin-top:8px">${dr.na.map(esc).join(" · ")}</p>` : ""}
-      <div class="stats">
-        <div class="card">
+      <div class="card" style="margin-top:16px">
           <p class="note" style="margin:0">지금과 같은 '${STATE_KO[fw.label]}' 상태에서 ${fw.forward_bars ?? 24}봉(4일) 뒤</p>
           ${fw.up_ratio === null ? `<p class="note">표본 없음</p>` : `
           <p class="stat-big num">오른 비율 ${fw.up_ratio}% <span class="note">중간값 ${fw.median_pct > 0 ? "+" : ""}${fw.median_pct}%</span></p>
           <p class="small">구간 ${fw.episodes}개 · ${fw.bars}봉${fw.few ? " · <b>표본 적음</b>" : ""}. 이웃한 봉은 겹치므로 구간 수가 실제 표본 크기에 가깝습니다.</p>`}
-        </div>
-        <div class="card">
-          <p class="note" style="margin:0">횡보가 끝난 뒤 어느 쪽으로 갔나</p>
-          <p class="small" style="margin-top:10px">횡보 길이별로 끝난 뒤 나온 추세는 <a href="#s2" data-jump="s2">02 · 판단 근거 2</a>에 있습니다(6종목 합산, 갱신할 때마다 다시 계산).</p>
-        </div>
-      </div>
-`;
+        </div>`;
   }
 
   function divBody(d) {
@@ -585,11 +559,14 @@
         <div class="row-sub">${esc(v.grade_reason)} · 확정 ${kst(v.confirmed)}</div>
       </li>`;
     return `
-      <h3 style="font-size:19px;margin:36px 0 6px">다이버전스 (참고용)</h3>
-      <p class="small" style="margin:0 0 6px">각 시간대 최근 120봉 안. RSI ${summary.div.bull_max} 이하(과매도)·${summary.div.bear_min} 이상(과매수)에서 생긴 것만 셉니다.
-        확정 뒤 RSI가 ${summary.div.done_rsi}에 닿으면 <b>역할 끝</b>, 못 닿고 정해진 기간이 지나면 <b>기간 만료</b>로 보고 근거에서 뺍니다. <b>진행 중</b>인 것만 근거입니다.
-        등급은 RSI 차이 / 일봉 이상 중 몇 개를 충족했는지입니다.</p>
-      <div class="card">${graded(divs, divRow, "최근 다이버전스 없음")}</div>
+      <h3 class="sub">다이버전스 <span class="note">참고용</span></h3>
+      <p class="small" style="margin:0 0 10px">RSI ${summary.div.bull_max} 이하·${summary.div.bear_min} 이상에서 생긴 것만 셉니다. RSI가 ${summary.div.done_rsi}에 닿거나(역할 끝) 정한 기간이 지나면(기간 만료) 근거에서 빠집니다.</p>
+      <div class="card">${(() => {
+        const on = divs.filter((v) => v.status === "active"), off = divs.filter((v) => v.status !== "active");
+        let h = on.length ? `<ul class="list-rows">${on.map(divRow).join("")}</ul>` : `<p class="note">진행 중인 다이버전스 없음</p>`;
+        if (off.length) h += `<details class="more"><summary>끝난 다이버전스 ${off.length}개 보기</summary><ul class="list-rows">${off.map(divRow).join("")}</ul></details>`;
+        return h;
+      })()}</div>
       ${divRecord(d)}`;
   }
 
@@ -611,8 +588,8 @@
     const head = `<tr class="th"><td></td><td>횟수</td><td>${summary.div.done_rsi} 도달</td><td>걸린 봉</td><td>그때 가격</td><td>맞음</td><td>만료·가격</td></tr>`;
     const tfs = ["1h", "4h", "1d", "1w"];
     return `
-      <h3 style="font-size:19px;margin:36px 0 6px">다이버전스 과거 기록 <span class="note">갱신할 때마다 최신 데이터로 다시 계산</span></h3>
-      <p class="small" style="margin:0 0 6px">끝난 다이버전스가 확정 뒤 어떻게 됐는지. 가격은 확정 때 대비, 다이버전스 방향(상승은 오름, 하락은 내림)이면 +. 기간 만료는 RSI ${summary.div.done_rsi}에 못 닿고 정한 봉 수(1H ${summary.div.max_age["1h"]} · 4H ${summary.div.max_age["4h"]} · 일봉 ${summary.div.max_age["1d"]} · 주봉 ${summary.div.max_age["1w"]})가 지난 경우. "맞음"은 RSI ${summary.div.done_rsi}에 닿았을 때 가격이 다이버전스 방향으로 가 있던 비율.</p>
+      <h3 class="sub">다이버전스 과거 기록 <span class="note">갱신할 때마다 다시 계산</span></h3>
+      <p class="small" style="margin:0 0 10px">가격 변화는 확정 때 대비, 다이버전스 방향이면 +. "맞음" = RSI ${summary.div.done_rsi}에 닿았을 때 그 방향으로 가 있던 비율. 만료 기간 1H ${summary.div.max_age["1h"]} · 4H ${summary.div.max_age["4h"]} · 일봉 ${summary.div.max_age["1d"]} · 주봉 ${summary.div.max_age["1w"]}봉.</p>
       <div class="grid2 plans">
         <div class="card"><div class="ev-title">6종목 전체</div><table class="prox rec">${head}${tfs.map((tf) => row(tf, "all")).join("")}</table></div>
         <div class="card"><div class="ev-title">${esc(d.name)}</div><table class="prox rec">${head}${tfs.map((tf) => row(tf, "symbol")).join("")}</table></div>
@@ -874,23 +851,24 @@
       <h2>이 화면은 이렇게 판단합니다</h2>
       <div class="easy-grid">
         <div class="card"><h3>근거 1 · 이평 배열</h3><p>이평선 7·21·60이 <b>7이 맨 위, 60이 맨 아래</b>로 쌓이면 상승 쪽, 반대면 하락 쪽입니다. 이 모양이 <b>6봉 넘게 유지</b>되고, 7과 60 사이가 충분히 벌어지고, 60선도 같은 쪽으로 기울면 <b>확정</b>. 모양만 맞으면 <b>시도</b>(아직 휩쏘 가능), 모양이 없으면 <b>횡보</b>입니다.</p></div>
-        <div class="card"><h3>다이버전스</h3><p>가격은 더 내려갔는데 RSI는 덜 내려갔다면, 파는 힘이 약해졌다는 뜻입니다(<b>상승 다이버전스</b>). 반대는 <b>하락 다이버전스</b>. RSI가 <b>25 아래(과매도)·75 위(과매수)</b>에서 생긴 것만 셉니다. 그 뒤 RSI가 <b>50으로 돌아오면 역할을 다 한 것</b>으로 보고, 50에 못 가고 일정 기간이 지나도 끝난 것으로 봅니다. RSI 차이가 크거나 일봉 이상이면 더 믿을 만합니다.</p></div>
         <div class="card"><h3>근거 2 · 추세 구간</h3><p>이평 7·21·60이 <b>바짝 붙어 있으면 횡보</b>, <b>정배열·역배열로 충분히 벌어지면 상승·하락 추세</b>입니다. 벌어짐·붙음은 변동폭(ATR) 기준이고, 3봉 넘게 이어져야 구간이 바뀝니다.</p></div>
+        <div class="card"><h3>다이버전스</h3><p>가격은 더 내려갔는데 RSI는 덜 내려갔다면, 파는 힘이 약해졌다는 뜻입니다(<b>상승 다이버전스</b>). 반대는 <b>하락 다이버전스</b>. RSI가 <b>25 아래(과매도)·75 위(과매수)</b>에서 생긴 것만 셉니다. 그 뒤 RSI가 <b>50으로 돌아오면 역할을 다 한 것</b>으로 보고, 50에 못 가고 일정 기간이 지나도 끝난 것으로 봅니다. RSI 차이가 크거나 일봉 이상이면 더 믿을 만합니다.</p></div>
         <div class="card"><h3>총정리·익절</h3><p>이평이 <b>30봉 이상 횡보한 뒤 확정</b>되고 추세 구간도 같은 방향이면 진입 후보입니다. 익절은 <b>위(아래) 첫 이평선 저항(지지)</b>, 손절은 변동폭 2개.</p></div>
+        <div class="card"><h3>시간대 비교</h3><p>1시간·4시간·일봉·주봉의 이평 배열을 함께 봅니다. <b>4시간봉과 일봉이 같은 방향으로 확정</b>이면 유력, 한쪽만 확정이고 다른 쪽이 같은 방향 시도면 충분, 4시간봉만 확정이면 적절입니다.</p></div>
         <div class="card"><h3>살 곳·손절</h3><p>현재가 아래에서 이평선·이전 고저점·다이버전스 저점처럼 <b>근거가 여러 개 겹친 곳</b>일수록 점수가 높고, 가장 높은 곳이 매수 검토 구간입니다. 그 구간 바로 아래(변동폭 1개만큼)가 깨지면 <b>판단이 틀린 것</b>으로 봅니다.</p></div>
       </div>
       <p class="small" style="margin:18px 0 10px">아래 예시는 이해를 돕기 위한 <b>설명용 가상 숫자</b>입니다(실제 시세 아님).</p>
-      <div class="easy-grid">
-        <div class="card example"><span class="ex-n">예시 1 · 국면</span>
+      <div class="easy-grid two">
+        <div class="card example"><span class="ex-n">예시 1 · 이평 배열</span>
           <p>7선 105 &gt; 21선 103 &gt; 60선 100 · 이 순서가 <b>8봉째</b> · 7–60 간격 5 = 변동폭(ATR) 2의 <b>2.5배</b> · 60선이 5봉 전 99 → 지금 100으로 <b>상승</b> · 최근 30봉 안 배열 전환 <b>1회</b></p>
           <p class="ex-r">→ 네 조건 모두 충족: <b>상승 확정</b><br><span class="small">같은 모양이 4봉째였다면 → 상승 시도</span></p></div>
-        <div class="card example"><span class="ex-n">예시 · 추세 구간</span>
+        <div class="card example"><span class="ex-n">예시 2 · 추세 구간</span>
           <p>변동폭(ATR) 2. 7선 104 · 21선 102 · 60선 100 → 정배열, 7–60 간격 4 = <b>ATR 2배</b>(기준 1.25배 이상)가 <b>3봉째</b></p>
           <p class="ex-r">→ <b>상승 추세</b> 시작<br><span class="small">세 선이 101 · 100.5 · 100처럼 폭 1(ATR 0.5배)로 붙으면 → 횡보</span></p></div>
-        <div class="card example"><span class="ex-n">예시 2 · 다이버전스</span>
+        <div class="card example"><span class="ex-n">예시 3 · 다이버전스</span>
           <p>일봉 가격 저점 100 → <b>95</b>(더 낮음), 같은 두 저점의 RSI 22 → <b>30</b>(더 높음). 확정 뒤 5봉째 RSI 41</p>
           <p class="ex-r">→ 과매도(22) 출발이라 셈 · RSI 차이 8p O · 일봉 O → <span class="grade g1">유력</span> · <b>진행 중</b><br><span class="small">RSI가 50에 닿으면 역할 끝, 21봉 안에 못 닿으면 기간 만료 → 둘 다 근거에서 빠짐</span></p></div>
-        <div class="card example"><span class="ex-n">예시 3 · 살 곳·손절·손익비</span>
+        <div class="card example"><span class="ex-n">예시 4 · 살 곳·손절·손익비</span>
           <p>현재가 100. 아래 96~97에 일봉 60선(2점) · 4H 이전 저점(1.5점) · 4H 60선(1점)이 겹침 = <b>4.5점</b>. 4H 변동폭(ATR) 1.5. 위쪽 첫 저항 구간이 106부터</p>
           <p class="ex-r">→ <span class="grade g2">충분</span> 구간 · 진입 96.5 · 손절 96 − 1.5 = <b>94.5</b> · 목표 <b>106</b><br>손익비 (106 − 96.5) ÷ (96.5 − 94.5) = <b>4.75 → 좋음</b></p></div>
       </div>`;

@@ -26,20 +26,6 @@ def trades_json(f, trades):
             for t in trades]
 
 
-def _side_text(sw):
-    b = sw["base"]["all"]
-    bs = sw["base"]["symbol"]
-    parts = []
-    if b["n"]:
-        parts.append(f"6종목 과거에서 {sw['bars']}봉 이상 이어진 횡보 {b['n']}번 중 상승 확정 {b['up']} · 하락 확정 {b['down']}, "
-                     f"남은 기간 중간값 {b['left_med']}봉")
-    if bs["n"]:
-        parts.append(f"이 종목만 {bs['n']}번 중 상승 {bs['up']} · 하락 {bs['down']}")
-    v = sw["vote"]
-    parts.append(f"과거 적중률 {sw['min_acc']:g}% 이상인 신호: 상승 {v['up']} 대 하락 {v['down']}")
-    return ". ".join(parts) + "."
-
-
 def agreement(ma, ss):
     """One phrase for 판단 근거 1 (moving-average confirmation) vs 판단 근거 2 (MA-spread trend stretch)."""
     if ma and ma == ss:
@@ -95,8 +81,7 @@ def build(f4, reg4, lv, sw, p=None, struct=None):
         stage = stg
         if stg == "skip":
             status = "진입 기준 밖"
-            detail = (f"이평 확정 전 횡보가 {live['sideways']}봉이라 기준({p.min_sideways}봉 이상)에 못 미칩니다. "
-                      "짧은 횡보 뒤 확정은 백테스트에서 성과가 낮았습니다.")
+            detail = f"이평 확정 전 횡보가 {live['sideways']}봉뿐이라 기준({p.min_sideways}봉 이상)에 못 미칩니다."
         elif stg == "no_entry":
             status = "진입 안 함"
             detail = live.get("why", "")
