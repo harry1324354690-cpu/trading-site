@@ -1,0 +1,55 @@
+name: update
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # every hour at :07 UTC (4H candles close at 00/04/08/12/16/20 UTC)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["engine/**", "site/**", ".github/workflows/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Fetch prices (falls back to the cached data if a source fails)
+        run: python -m engine.fetch || echo "::warning::some data could not be fetched - previous data is used"
+      - name: Judgments, backtests and records
+        run: python -m engine.build
+      - name: Tests
+        run: python -m pytest -q
+      - name: Keep the accumulated price cache
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cache
+          if git diff --cached --quiet; then echo "no cache change"; else
+            git commit -m "data: cache $(date -u +%Y-%m-%dT%H:%MZ)" && git pull --rebase && git push
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}

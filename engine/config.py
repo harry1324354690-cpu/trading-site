@@ -1,0 +1,114 @@
+"""Symbols, data sources and history lengths. Rule thresholds are added in step 2."""
+
+TIMEFRAMES = ["1h", "4h", "1d", "1w"]
+
+# Pandas offsets for each timeframe (used to decide whether a bar has closed).
+TF_DELTA = {"1h": "1h", "4h": "4h", "1d": "1D", "1w": "7D"}
+
+SYMBOLS = {
+    "BTC": {"name": "비트코인", "binance": "BTCUSDT", "yahoo": "BTC-USD"},
+    "ETH": {"name": "이더리움", "binance": "ETHUSDT", "yahoo": "ETH-USD"},
+    "GOLD": {"name": "금", "yahoo": "GC=F"},
+    "SILVER": {"name": "은", "yahoo": "SI=F"},
+    "KRW": {"name": "원/달러", "yahoo": "KRW=X"},
+    "JPY": {"name": "엔/달러", "yahoo": "JPY=X"},
+}
+
+# How many closed bars to keep per timeframe (None = all available history).
+# 365-MA needs >= 365 bars; the extra history feeds the past statistics (rules §4).
+HISTORY = {"1h": 3000, "4h": 8000, "1d": None, "1w": None}  # 4h: ~3.6y = 3y backtest + MA365 warm-up
+
+# Yahoo serves at most ~730 days of 1h data.
+YAHOO_1H_DAYS = 729
+
+BINANCE_HOSTS = ["https://data-api.binance.vision", "https://api.binance.com"]
+YAHOO_HOSTS = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"]
+BGEOMETRICS = "https://bitcoin-data.com/v1"
+
+HTTP_TIMEOUT = 20
+USER_AGENT = "Mozilla/5.0 (MA-Desk personal dashboard)"
+
+CACHE_DIR = "data/cache"
+ONCHAIN_MAX_AGE_HOURS = 20
+
+# ---------------------------------------------------------------------------
+# Rule engine thresholds (RULES.md §4). Starting points: tune after seeing real data.
+# ---------------------------------------------------------------------------
+MAS = [7, 21, 60, 120, 224, 365]
+RSI_LEN = 14
+ATR_LEN = 14
+
+CONFIRM_MIN_BARS = 6        # 7>21>60 (or reverse) held at least this many bars
+CONFIRM_MIN_GAP_ATR = 0.6   # |MA7 - MA60| >= 0.6 ATR
+SLOPE_LOOKBACK = 5          # MA60 slope = MA60[t] - MA60[t-5]
+FLIP_WINDOW = 30            # count alignment entries in the last 30 bars ...
+FLIP_MAX = 3                # ... must be <= 3
+RELEASE_BROKEN_BARS = 3     # confirmed state ends after 3 consecutive bars without the alignment
+
+SCORE_WEIGHTS = {"align": 30, "hold": 20, "gap": 15, "slope": 15, "calm": 10, "long": 10}
+SLOPE_FULL_ATR = 0.25       # MA60 move over SLOPE_LOOKBACK bars that earns the full slope score
+
+SETUP_SPREAD_PCT = 12.0     # |MA60 - MA365| / MA365 >= 12% ...
+SETUP_SPREAD_LOOKBACK = 60  # ... at some bar in the 60 bars before the sideways run began
+SETUP_MIN_SIDEWAYS = 60     # sideways (= not confirmed) run of at least 60 bars
+SETUP_MAX_BARS_AFTER = 18   # setup lasts 18 bars after the bullish confirmation
+
+DIV_PIVOT = 5               # pivot = extreme of 5 bars on each side; confirmed 5 bars later
+DIV_MIN_GAP, DIV_MAX_GAP = 8, 80
+DIV_BULL_RSI_MAX = 25       # bullish divergence only from oversold: first low's RSI <= 25
+DIV_BEAR_RSI_MIN = 75       # bearish divergence only from overbought: first high's RSI >= 75
+DIV_DONE_RSI = 50           # after confirmation, RSI back to 50 = the divergence has done its job
+# ... or it expires after this many bars (80th percentile of bars to RSI 50 in 6 symbols' history, 2026-12)
+DIV_MAX_AGE = {"1h": 24, "4h": 30, "1d": 21, "1w": 28}
+
+NEAR_DAILY_MAS = [21, 120, 224, 365]
+NEAR_DAILY_PCT = 2.0
+NEAR_WEEKLY_MAS = [120]
+NEAR_WEEKLY_PCT = 3.0
+
+ZONE_RANGE_PCT = 20.0       # look for evidence within 20% of the current price
+ZONE_WIDTH_PCT = 0.8        # cluster width = max(0.8% of price, 0.7 x 4H ATR)
+ZONE_WIDTH_ATR = 0.7
+ZONE_POINTS = {"htf_ma": 2.0, "divergence": 2.0, "swing": 1.5, "holder": 1.5, "ma_4h": 1.0}
+ZONE_SWING_LOOKBACK = 120   # 4H pivot highs/lows from the last 120 bars
+ZONE_DIV_TFS = ("4h", "1d")   # active divergences on these timeframes count as zone levels
+ZONE_TARGET_MIN_SCORE = 2.0
+STOP_ATR = 1.0
+RR_GOOD, RR_OK = 2.0, 1.0
+
+RSI_OVERBOUGHT, RSI_OVERSOLD = 70, 30
+MVRV_CHEAP, MVRV_HOT = 0.0, 3.0
+
+STATS_FORWARD_BARS = 24
+STATS_MIN_EPISODES = 10     # fewer independent episodes than this -> "표본 적음"
+
+HISTORY_BARS = 120          # state strip per timeframe on the page
+CHART_BARS = 500            # 4H candles sent to the page chart (first view shows the last 300)
+LINE_BARS = 2000            # 4H closes for the plan chart, so zooming out shows older prices
+
+SITE_DATA_DIR = "site/data"
+
+# ---------------------------------------------------------------------------
+# Grades shown next to results: 유력 > 충분 > 적절 (each with a short reason)
+# ---------------------------------------------------------------------------
+GRADES = ["유력", "충분", "적절"]
+GRADE_DIV_RSI_DIFF = 5.0                          # RSI difference between the two pivots
+GRADE_DIV_HTF = ["1d", "1w"]                      # daily or weekly divergence counts as one point
+GRADE_ZONE = {"유력": 6.0, "충분": 3.5}            # zone score thresholds
+
+# ---------------------------------------------------------------------------
+# Long-term (BTC): accumulation starts when price is this far below the LTH realized price
+# ---------------------------------------------------------------------------
+LT_ACCUM_BELOW_LTH_PCT = 20.0
+BACKTEST_YEARS = 3
+
+# 판단 근거 2 · 추세 구간 (engine/matrend.py), in ATR14 units:
+#   sideways = MA 7·21·60 within MAT_SQUEEZE ATR of each other; up/down = 7>21>60 (7<21<60) with
+#   MA7-MA60 at least MAT_GAP ATR; the state changes after a candidate held MAT_HOLD bars.
+# Chosen with research/ma_trend_research.py (258 settings, 6 symbols 4H): among settings where
+# sideways is visible (15-45% of bars) and trend stretches last 30+ bars (median), the best lower of
+# train/test average R as the entry filter. Neighbours (gap 1.0-1.25, squeeze 0.75-1.25) are similar.
+MAT_MAS = (7, 21, 60)
+MAT_GAP = 1.25
+MAT_SQUEEZE = 1.0
+MAT_HOLD = 3

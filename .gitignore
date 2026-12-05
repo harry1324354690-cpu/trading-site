@@ -1,0 +1,4 @@
+__pycache__/
+.pytest_cache/
+# generated every run (Pages is deployed from the workflow); the price cache in data/cache is kept in git
+site/data/
