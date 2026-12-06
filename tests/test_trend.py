@@ -129,6 +129,7 @@ def test_matrend_squeeze_in_atr_units():
 def test_matrend_band_over_window_and_strength(monkeypatch):
     monkeypatch.setattr(MT, "STRENGTH_BARS", 1)
     monkeypatch.setattr(MT, "STRENGTH_HOLD", 1)
+    monkeypatch.setattr(MT, "STRENGTH_SLOPE", 1)
     p = MT.MAParams(gap=1.25, squeeze=2.0, hold=1, window=3)
     # MAs inside a 1.5-wide band for 3 bars -> sideways; then MA7 jumps: band over the window grows
     m7 = [100.0, 101.5, 100.5, 104, 105, 106]
@@ -137,6 +138,20 @@ def test_matrend_band_over_window_and_strength(monkeypatch):
     assert st[2] == 0 and list(st[3:]) == [1, 1, 1]
     lv = MT.strength(f, st, p)
     assert lv[2] == 0 and lv[5] == 2  # gap widening -> strong
+
+
+def test_strength_weak_when_ma7_turns_against_downtrend(monkeypatch):
+    monkeypatch.setattr(MT, "STRENGTH_BARS", 6)
+    monkeypatch.setattr(MT, "STRENGTH_HOLD", 1)
+    monkeypatch.setattr(MT, "STRENGTH_SLOPE", 1)
+    p = MT.MAParams(gap=1.25, squeeze=0.1, hold=1)
+    # downtrend widening, then MA7 bounces sharply but the gap is still wider than 6 bars ago
+    m7 = [99.0, 98, 97, 96, 95, 94, 93, 92, 91, 93, 95]
+    f = _ma_frame(m7, [99.5] * 11, [100.0] * 11)
+    st = MT.classify(f, p)
+    assert list(st[8:]) == [-1, -1, -1]
+    lv = MT.strength(f, st, p)
+    assert lv[8] == 2 and lv[9] == 1 and lv[10] == 1
 
 
 def test_matrend_text():

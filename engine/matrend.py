@@ -11,8 +11,8 @@ Units (`mode`):
   q   - compared with this symbol/timeframe's own history: band at most its `squeeze` quantile,
         |gap| at least its `gap` quantile (expanding window, so only past bars are used)
 The state switches only after a candidate held `hold` bars in a row. Closed bars only, so a stretch
-drawn on the chart never changes afterwards. Strength per trend bar: the 7–60 gap wider than
-STRENGTH_BARS bars ago (stronger) or narrower (weaker).
+drawn on the chart never changes afterwards. Strength per trend bar: stronger when the 7–60 gap is
+wider than STRENGTH_BARS bars ago and MA7 moves with the trend over STRENGTH_SLOPE bars; otherwise weaker.
 """
 from dataclasses import dataclass, asdict
 
@@ -20,8 +20,9 @@ import numpy as np
 import pandas as pd
 
 KO = {0: "횡보", 1: "상승 추세", -1: "하락 추세"}
-STRENGTH_BARS = 12
-STRENGTH_HOLD = 3
+STRENGTH_BARS = 6
+STRENGTH_HOLD = 2
+STRENGTH_SLOPE = 3   # MA7 moving against the trend over this many bars = weaker, whatever the gap
 Q_MIN_BARS = 300
 UNIT = {"atr": "ATR", "pct": "%", "q": "분위"}
 
@@ -88,13 +89,18 @@ def raw_candidates(f, p: MAParams):
 
 
 def strength(f, st, p: MAParams):
-    """Per bar: 0 sideways, 1 trend with the 7–60 gap narrowing, 2 trend with it widening
-    (|gap| vs STRENGTH_BARS ago; a change must hold STRENGTH_HOLD bars so the shading does not flicker)."""
+    """Per bar: 0 sideways, 1 trend weakening, 2 trend strengthening.
+    Strengthening = |7–60 gap| at least its value STRENGTH_BARS ago and MA7 not moving against the
+    trend over STRENGTH_SLOPE bars (so a sharp counter move turns it weaker at once, even while the
+    gap is still wide). A change must hold STRENGTH_HOLD bars so the shading does not flicker."""
     _, _, _, _, _, gap_pct, _ = measures(f, p)
     a = np.abs(gap_pct)
     prev = pd.Series(a).shift(STRENGTH_BARS).to_numpy()
+    m7 = f[f"ma{p.mas[0]}"]
+    slope = (m7 - m7.shift(STRENGTH_SLOPE)).to_numpy()
     with np.errstate(invalid="ignore"):
-        raw = (a >= prev).astype(int)
+        against = np.where(st == 1, slope < 0, np.where(st == -1, slope > 0, False))
+        raw = ((a >= prev) & ~against).astype(int)
     lv, cur, cand, cnt = np.zeros(len(a), dtype=int), raw[0], raw[0], 0
     for i, r in enumerate(raw):
         if r == cur:
