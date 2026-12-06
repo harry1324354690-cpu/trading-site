@@ -99,15 +99,15 @@ h2 .grade { font-size: 15px; padding: 3px 12px; vertical-align: 6px; }
 [data-mark="circle"] { margin: 0 0.32em; }
 
 @font-face {
-  font-family: "NanumDdarEGeEomMaGa";
-  src: url("fonts/NanumDdarEGeEomMaGa-subset.woff2") format("woff2");
+  font-family: "NanumMiRaeNaMu";
+  src: url("fonts/NanumMiRaeNaMu-subset.woff2") format("woff2");
   font-display: swap;
 }
 .postit {
   position: relative; margin: 8px 6px 4px 0; padding: 30px 26px 34px;
   background: #FFF1A8; color: #1F2A48; transform: rotate(var(--tilt, -1.5deg));
-  font-family: "NanumDdarEGeEomMaGa", sans-serif; font-size: 22px; line-height: 1.35;
-  overflow-wrap: anywhere;
+  font-family: "NanumMiRaeNaMu", sans-serif; font-size: 22px; line-height: 1.35;
+  word-break: keep-all; overflow-wrap: anywhere;
 }
 .postit[hidden] { display: none; }
 .postit::before { /* tape */

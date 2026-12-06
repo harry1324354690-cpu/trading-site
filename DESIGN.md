@@ -57,11 +57,11 @@
 ## 6. 글꼴
 
 - 본문: 시스템 산세리프(`-apple-system`, `Apple SD Gothic Neo`, `Malgun Gothic` 등)
-- 포스트잇: 네이버 클로바 나눔손글씨 "딸에게 엄마가"
-  - 파일 `site/fonts/NanumDdarEGeEomMaGa-subset.woff2`(경량화된 파일 그대로 사용)
-  - `@font-face` 이름 `"NanumDdarEGeEomMaGa"`, `font-display: swap`, 대체 글꼴은 기본 `sans-serif`
+- 포스트잇: 네이버 클로바 나눔손글씨 "미래나무"
+  - 파일 `site/fonts/NanumMiRaeNaMu-subset.woff2`(경량화된 파일 그대로 사용)
+  - `@font-face` 이름 `"NanumMiRaeNaMu"`, `font-display: swap`, 대체 글꼴은 기본 `sans-serif`
   - 글자 크기 22~24px(본문 22px, 소제목 24px, 표 21px)
 - 이 글꼴에는 `· — – ↑ ↓ … × ± ≥ ≤ ° ₩` 기호가 없다. 포스트잇 문장에서는 이 기호를 쓰지 않고 쉼표, "상승/하락", →, ... 로 바꿔 쓴다.
   - 엔진 문자열이 섞여도 안전하도록 `cleanNoteGlyphs()`가 렌더 후 한 번 더 바꾼다.
   - 문구를 바꾸면 포스트잇 글자가 서브셋에 모두 있는지 fontTools로 확인한다.
-- 푸터에 "설명 글꼴: 네이버 클로바 나눔손글씨 딸에게 엄마가" 출처를 표기한다.
+- 푸터에 "설명 글꼴: 네이버 클로바 나눔손글씨 미래나무" 출처를 표기한다.

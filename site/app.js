@@ -991,7 +991,7 @@
     document.getElementById("footer").innerHTML = `
       <p><b>${d.sample ? "샘플 데이터입니다." : "실제 시장 데이터입니다."}</b> 판정 생성 ${kst(d.generated_at, true)} KST</p>${rows}${oc}
       <p>판정은 정해진 규칙과 숫자로만 만들어지며 투자 권유가 아닙니다.</p>
-      <p>설명 글꼴: 네이버 클로바 나눔손글씨 딸에게 엄마가</p>`;
+      <p>설명 글꼴: 네이버 클로바 나눔손글씨 미래나무</p>`;
   }
 
   // ---------- routing ----------
