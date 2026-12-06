@@ -169,15 +169,22 @@ h2 .grade { font-size: 15px; padding: 3px 12px; vertical-align: 6px; }
 
 .plan-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 12px 10px; flex-wrap: wrap; }
 .plan-top .band-ctl { padding: 0; }
-#planchart { width: 100%; height: 380px; position: relative; }
 .hl-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-#planchart .tv-lightweight-charts { position: relative; z-index: 1; }
 .hl-layer i { position: absolute; left: 0; border-radius: 2px; font-style: normal; }
 .hl-layer i.mine { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); }
 .hl-layer b { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 10.5px; font-weight: 600; color: rgba(0, 0, 0, 0.5); white-space: nowrap; font-style: normal; }
 .plan-legend { padding-top: 10px; }
 .plan-basis { margin: -2px 12px 10px; font-size: 13px; color: var(--ink-2); word-break: keep-all; }
-.legend i.dash { background: repeating-linear-gradient(90deg, #55595f 0 4px, transparent 4px 7px); }
+#poschart { width: 100%; height: 420px; position: relative; }
+#poschart .tv-lightweight-charts { position: relative; z-index: 1; }
+.pos-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.pos-layer svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.pos-layer b {
+  position: absolute; height: 20px; line-height: 18px; padding: 0 7px; box-sizing: border-box;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: rgba(255, 255, 255, 0.94); border: 1px solid; border-radius: 4px;
+}
+.pos-layer b.now { background: #111; color: #fff !important; }
 
 .easy-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 32px; }
 .easy-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -227,7 +234,7 @@ h2 .grade { font-size: 15px; padding: 3px 12px; vertical-align: 6px; }
   .stop-big { font-size: 28px; }
   .easy-grid, .easy-grid.two { grid-template-columns: 1fr; }
   #ltchart { height: 300px; }
-  #planchart { height: 320px; }
+  #poschart { height: 380px; }
   #structchart { height: 340px; }
   #rsichart { height: 110px; }
 }

@@ -17,10 +17,8 @@
   let charts = [];
   let bandLevel = "유력";   // which divergence grades are shaded on the chart
   let repaint = null;
-  let planChart = null;
   const STRUCT_BARS = 720;
   let current = null;      // data of the symbol on screen
-  let planMode = null;     // "buy" | "sell" for the plan chart
   const PLAN_BARS = 180;   // first view of the plan chart; older closes appear when zooming out
   const MAIN_BARS = 300;   // first view of the main chart
   let ltCharts = [];
@@ -64,7 +62,6 @@
 
   // ---------- page ----------
   function render(d) {
-    planMode = d.zones.buy ? "buy" : d.zones.sell ? "sell" : null;
     const H = d.headlines;
     const t4 = d.timeframes["4h"];
     const app = document.getElementById("app");
@@ -85,7 +82,7 @@
     app.querySelectorAll(".postit").forEach(cleanNoteGlyphs);
     drawChart(d);
     drawStructChart(d);
-    drawPlanChart(d);
+    drawPosChart(d);
     drawLongterm(d);
     renderFooter(d);
     setupMarks(app);
@@ -406,27 +403,19 @@
       ntable([["이평", "가격", "거리"], ...d.proximity.map((p) => [`${TF_SHORT[p.tf]} ${p.ma}선`, fmt(p.value), p.dist_pct === null ? "-" : `${p.dist_pct > 0 ? "+" : ""}${p.dist_pct}%${p.near ? ", 근접" : ""}`])]),
     ].join("");
 
-    let charts = "";
-    if (z.buy || z.sell) {
-      const btn = (m, label) => (z[m] ? `<button type="button" data-plan="${m}" aria-pressed="${planMode === m}">${label}</button>` : "");
-      charts = `
-      <div class="chart-card plan-chart">
-        <div class="plan-top">
-          <div class="ev-title">검토 구간을 차트로 보기</div>
-          <div class="band-ctl" role="group" aria-label="매수·매도 선택">${btn("buy", "매수 검토")}${btn("sell", "매도 검토")}</div>
-        </div>
-        <p class="plan-basis" id="plan-basis">${esc(basisText(planBasis(d, planMode)))}</p>
-        <div id="planchart"></div>
+    const pos = posLevels(d);
+    const near = (arr, word) => (arr.length ? `${word}: ${arr[0].name} ${fmt(arr[0].value)}, ${arr[0].pct > 0 ? "+" : ""}${arr[0].pct.toFixed(1)}%` : `${word}: 이평선 없음`);
+    const charts = `
+      <div class="chart-card pos-chart">
+        <div class="plan-top"><div class="ev-title">지금 가격과 가까운 이평선</div></div>
+        <p class="plan-basis">${esc(near(pos.above, "바로 위 저항"))} / ${esc(near(pos.below, "바로 아래 지지"))}</p>
+        <div id="poschart"></div>
         <div class="legend plan-legend">
-          <span><i style="background:#1f9d55"></i>진입</span>
-          <span><i style="background:#e0453a"></i>손절</span>
-          <span><i style="background:#0a64d6"></i>1차 목표</span>
-          <span><i class="dash"></i>기준 이평선, 지금 값</span>
-          <span><i class="box" style="background:${HL.sup}"></i>지지 구간</span>
-          <span><i class="box" style="background:${HL.res}"></i>저항 구간</span>
+          <span><i style="background:#111"></i>4시간봉 종가</span>
+          ${Object.entries(TF_LINE).map(([tf, c]) => `<span><i style="background:${c.color};height:${c.width + 1}px"></i>${TF_KO[tf]} 이평</span>`).join("")}
+          <span class="small">위는 저항, 아래는 지지. 이평선은 지금 값</span>
         </div>
       </div>`;
-    }
     return section(6, "살 곳", { title: esc(noParen(H.title)), lines, note, charts });
   }
 
@@ -794,101 +783,99 @@
   }
 
 
-  // moving averages behind the plan on screen: the zone under review and the zone used as its target.
-  // Lines are drawn flat at today's value (the data carries daily/weekly MAs as current values only).
-  const MA_RE = /^(4H|일봉|주봉) (\d+)선$/;
-  function planBasis(d, mode) {
-    const z = d.zones, p = mode && z[mode];
-    if (!p) return null;
-    const mas = (zone) => (zone ? zone.items.filter((i) => MA_RE.test(i.label)).map((i) => ({ name: i.label.replace(/^4H /, "4시간봉 "), price: i.price })) : []);
-    const tgt = p.target === null ? null : mode === "buy" ? z.resistances.find((x) => x.lo === p.target) : z.supports.find((x) => x.hi === p.target);
-    return mode === "buy" ? { res: mas(tgt), sup: mas(p.zone) } : { res: mas(p.zone), sup: mas(tgt) };
+  // ---------- 6b. where the price is now among the 4H / daily / weekly moving averages ----------
+  const TF_LINE = { "4h": { color: "#1F6FC4", width: 1.5 }, "1d": { color: "#B85C00", width: 2 }, "1w": { color: "#7D3AA8", width: 2.5 } };
+  const POS_EACH_SIDE = 4;
+  let posChart = null;
+  // every MA the engine reports (current values), nearest first on each side of the price
+  function posLevels(d) {
+    const all = [];
+    ["4h", "1d", "1w"].forEach((tf) => Object.entries(d.timeframes[tf]?.mas || {}).forEach(([n, v]) => {
+      if (v !== null && v !== undefined) all.push({ tf, n: +n, value: v, name: `${TF_KO[tf]} ${n}선`, pct: (v / d.price - 1) * 100 });
+    }));
+    return {
+      above: all.filter((x) => x.value >= d.price).sort((a, b) => a.value - b.value).slice(0, POS_EACH_SIDE),
+      below: all.filter((x) => x.value < d.price).sort((a, b) => b.value - a.value).slice(0, POS_EACH_SIDE),
+    };
   }
-  const basisText = (b) => (b ? `저항: ${b.res.map((x) => x.name).join(", ") || "이평선 없음"} / 지지: ${b.sup.map((x) => x.name).join(", ") || "이평선 없음"}` : "");
-
-  function drawPlanChart(d) {
-    if (planChart) { planChart.remove(); planChart = null; }
-    const el = document.getElementById("planchart");
-    const plan = planMode && d.zones[planMode];
-    if (!el || !plan || !window.LightweightCharts) return;
+  // spread labels apart so none overlap, keeping each as close to its own line as possible
+  function spread(items, h, top, bottom) {
+    items.sort((a, b) => a.y - b.y);
+    items.forEach((it, k) => { it.ly = Math.max(it.y - h / 2, k ? items[k - 1].ly + h : top); });
+    for (let k = items.length - 1; k >= 0; k--) {
+      const lim = k === items.length - 1 ? bottom - h : items[k + 1].ly - h;
+      if (items[k].ly > lim) items[k].ly = lim;
+    }
+    items.forEach((it, k) => { if (k && it.ly < items[k - 1].ly + h) it.ly = items[k - 1].ly + h; });
+    return items;
+  }
+  function drawPosChart(d) {
+    if (posChart) { posChart.remove(); posChart = null; }
+    const el = document.getElementById("poschart");
+    if (!el || !window.LightweightCharts) return;
     const LW = window.LightweightCharts;
     const bars = (d.line4h || []).map(([t, c]) => ({ t, c }));
-    planChart = LW.createChart(el, baseChartOptions(LW, {
-      // transparent canvas over a white card, so the highlighter layer can sit *behind* the price line
-      layout: { background: { color: "transparent" }, textColor: "#86868b", fontSize: 11, fontFamily: getComputedStyle(document.documentElement).fontFamily },
+    const narrow = el.clientWidth < 520;            // phone: shorter labels, fewer lines, fewer bars
+    const each = narrow ? 3 : POS_EACH_SIDE;
+    const { above, below } = posLevels(d);
+    const lv = [...above.slice(0, each), ...below.slice(0, each)];
+    const LABEL_W = narrow ? 92 : 150, GAP = 26;   // label column + elbow, kept clear of the price line
+    const nBars = narrow ? 120 : PLAN_BARS;
+    posChart = LW.createChart(el, baseChartOptions(LW, {
       grid: { vertLines: { visible: false }, horzLines: { color: "rgba(0,0,0,0.04)" } },
+      rightPriceScale: { borderVisible: false, minimumWidth: 72, scaleMargins: { top: 0.06, bottom: 0.06 } },
     }));
-    planChart.applyOptions({ layout: { attributionLogo: false } }); // attribution stays on the main chart
-    const zone = plan.zone;
-    const basis = planBasis(d, planMode);
-    const cap = document.getElementById("plan-basis");
-    if (cap) cap.textContent = basisText(basis);
-    const maLines = [...basis.res.map((x) => ({ ...x, kind: "저항" })), ...basis.sup.map((x) => ({ ...x, kind: "지지" }))];
-    const levels = [zone.lo, zone.hi, plan.entry, plan.stop, plan.target, ...maLines.map((x) => x.price)].filter((v) => v !== null && v !== undefined);
-    const line = planChart.addLineSeries({
+    posChart.applyOptions({ layout: { attributionLogo: false } });
+    const values = lv.map((x) => x.value);
+    const line = posChart.addLineSeries({
       color: "#111111", lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: true,
       autoscaleInfoProvider: (orig) => {
         const r = orig();
-        if (!r) return r;
-        const pad = (Math.max(...levels, r.priceRange.maxValue) - Math.min(...levels, r.priceRange.minValue)) * 0.04;
-        r.priceRange.minValue = Math.min(r.priceRange.minValue, ...levels) - pad;
-        r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...levels) + pad;
+        if (!r || !values.length) return r;
+        r.priceRange.minValue = Math.min(r.priceRange.minValue, ...values);
+        r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...values);
         return r;
       },
     });
     line.setData(bars.map((b) => ({ time: b.t + KST, value: b.c })));
-    const side = planMode === "buy" ? "매수" : "매도";
-    line.createPriceLine({ price: plan.entry, color: "#1f9d55", lineWidth: 2, lineStyle: 0, title: `${side} 진입` });
-    line.createPriceLine({ price: plan.stop, color: "#e0453a", lineWidth: 2, lineStyle: 2, title: "손절" });
-    if (plan.target !== null) line.createPriceLine({ price: plan.target, color: "#0a64d6", lineWidth: 2, lineStyle: 0, title: "1차 목표" });
-    // basis MAs: thin dashed grey; MAs sitting almost on top of each other share one label
-    const recent = bars.slice(-PLAN_BARS).map((b) => b.c);
-    const span = Math.max(...recent, ...levels) - Math.min(...recent, ...levels) || 1;
-    ["저항", "지지"].forEach((kind) => {
-      const xs = maLines.filter((x) => x.kind === kind).sort((a, b) => b.price - a.price);
-      let i = 0;
-      while (i < xs.length) {
-        let j = i;
-        while (j + 1 < xs.length && xs[i].price - xs[j + 1].price < span * 0.025) j++;
-        const group = xs.slice(i, j + 1);
-        const names = group.map((x) => x.name);
-        const title = `${kind} ${names.slice(0, 2).join(", ")}${names.length > 2 ? ` 외 ${names.length - 2}` : ""}`;
-        group.forEach((x, k) => line.createPriceLine({ price: x.price, color: "#55595f", lineWidth: 1, lineStyle: 2, axisLabelVisible: k === 0, title: k === 0 ? title : "" }));
-        i = j + 1;
-      }
-    });
+    lv.forEach((x) => line.createPriceLine({ price: x.value, color: TF_LINE[x.tf].color, lineWidth: TF_LINE[x.tf].width, lineStyle: 0, axisLabelVisible: false, title: "" }));
 
-    // highlighter zones: 유력·충분 supports/resistances + the zone under review
-    // keep it simple: the zone under review, the zone used as target, and 유력 zones only
-    const isMine = (x) => x.lo === zone.lo && x.hi === zone.hi;
-    const isTarget = (x, kind) => plan.target !== null && (planMode === "buy" ? kind === "res" && x.lo === plan.target : kind === "sup" && x.hi === plan.target);
-    const pick = (arr, kind) => arr.filter((x) => isMine(x) || isTarget(x, kind) || x.grade === "유력")
-      .map((x) => ({ ...x, kind, role: isMine(x) ? "검토 구간" : isTarget(x, kind) ? "목표 구간" : "" }));
-    const zs = [...pick(d.zones.supports, "sup"), ...pick(d.zones.resistances, "res")];
+    // labels in a column at the right of the plot, joined to their line by a short elbow
     const layer = document.createElement("div");
-    layer.className = "hl-layer";
+    layer.className = "pos-layer";
     el.appendChild(layer);
+    const LH = 22;
     const paint = () => {
-      if (!planChart) return;
-      const plotW = el.clientWidth - planChart.priceScale("right").width();
+      if (!posChart) return;
+      const plotW = el.clientWidth - posChart.priceScale("right").width();
       const H = el.clientHeight - 26;
-      layer.innerHTML = zs.map((x) => {
-        let y1 = line.priceToCoordinate(x.hi), y2 = line.priceToCoordinate(x.lo);
-        if (y1 === null || y2 === null) return "";
-        if (y2 - y1 < 8) { const m = (y1 + y2) / 2; y1 = m - 4; y2 = m + 4; } // single-price zone: still visible
-        if (y2 < 0 || y1 > H) return "";
-        const top = Math.max(0, y1), h = Math.min(H, y2) - top;
-        const mine = x.role === "검토 구간";
-        const label = `${x.kind === "sup" ? "지지" : "저항"} 구간 · ${x.grade}${x.role ? ` · ${x.role}` : ""}`;
-        return `<i class="${mine ? "mine" : ""}" style="top:${top}px;height:${h}px;width:${plotW}px;background:${HL[x.kind]}"><b>${esc(label)}</b></i>`;
+      const items = [{ now: true, y: line.priceToCoordinate(d.price), text: `지금 ${fmt(d.price)}` },
+        ...lv.map((x) => ({ x, y: line.priceToCoordinate(x.value), text: narrow ? x.name.replace("4시간봉", "4시간") : `${x.name} ${fmt(x.value)}` }))]
+        .filter((it) => it.y !== null && it.y >= -2 && it.y <= H + 2);
+      spread(items, LH, 2, H);
+      const colX = plotW - 4, left = colX - LABEL_W;
+      const svg = items.map((it) => {
+        const c = it.now ? "#111" : TF_LINE[it.x.tf].color;
+        const cy = it.ly + LH / 2;
+        return `<polyline points="${left - GAP},${it.y} ${left - GAP / 2},${it.y} ${left},${cy}" fill="none" stroke="${c}" stroke-width="1.25"/>`;
+      }).join("");
+      layer.innerHTML = `<svg width="${plotW}" height="${H}">${svg}</svg>` + items.map((it) => {
+        const c = it.now ? "#111" : TF_LINE[it.x.tf].color;
+        return `<b class="${it.now ? "now" : ""}" style="top:${it.ly}px;left:${left}px;width:${LABEL_W}px;color:${c};border-color:${c}">${esc(it.text)}</b>`;
       }).join("");
     };
-    viewLast(planChart, bars.length, PLAN_BARS);
-    planChart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(paint));
+    // last bar ends where the label column begins
+    const setView = () => {
+      const plotW = el.clientWidth - posChart.priceScale("right").width();
+      const room = Math.max(40, plotW - LABEL_W - GAP - 8);
+      const n = Math.min(bars.length, nBars);
+      posChart.timeScale().setVisibleLogicalRange({ from: bars.length - n, to: bars.length - 1 + (n * (plotW - room)) / room });
+    };
+    requestAnimationFrame(setView);
+    posChart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(paint));
     new ResizeObserver(() => requestAnimationFrame(paint)).observe(el);
     requestAnimationFrame(paint);
   }
-
 
   function drawLongterm(d) {
     ltCharts.forEach((c) => c.remove());
@@ -1046,13 +1033,6 @@
       }
       const nb = e.target.closest("[data-note]");
       if (nb) { toggleNote(nb); return; }
-      const pb = e.target.closest("[data-plan]");
-      if (pb) {
-        planMode = pb.dataset.plan;
-        document.querySelectorAll("[data-plan]").forEach((b) => b.setAttribute("aria-pressed", String(b === pb)));
-        if (current) drawPlanChart(current);
-        return;
-      }
       const a = e.target.closest("[data-jump]");
       if (!a) return;
       e.preventDefault();
