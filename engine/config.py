@@ -110,6 +110,12 @@ BACKTEST_YEARS = 3
 # The band is in ATR, i.e. a percentage scaled to each symbol's normal move (BTC 4H about 2.2%,
 # gold about 1.6%): a fixed % made KRW/JPY 1H 100% sideways and daily/weekly never sideways.
 # Chosen with research/ma_trend_research.py (385 settings: ATR, fixed %, own-history quantile).
+# 2026-12-06: direction from Supertrend(10, 2) instead of MA order (MAT_METHOD "st"); MAT_GAP is
+# used only by the older "ma" method. research/trend_filter_research.py: labels against the last
+# 12 bars' move 13% -> 2.5%, big moves missed 29% -> 8%, sideways share unchanged (~22%).
+MAT_METHOD = "st"
+MAT_ST_LEN = 10
+MAT_ST_MULT = 2.0
 MAT_MAS = (7, 21, 60)
 MAT_GAP = 1.25
 MAT_SQUEEZE = 2.0

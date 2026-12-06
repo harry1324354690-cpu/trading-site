@@ -70,7 +70,7 @@ def build(f4, reg4, lv, sw, p=None, struct=None):
     elif st4 == 0:
         stage = "wait"
         status = "진입 대기"
-        detail = (f"4시간봉 이평이 {p.min_sideways}봉 이상 횡보한 뒤 확정되고, 그때 추세 구간(근거 2)도 같은 방향이면 "
+        detail = (f"4시간봉 이평이 {p.min_sideways}봉 이상 횡보한 뒤 확정되고, 그때 추세 구간(근거 2)이 반대 방향만 아니면 "
                   "확정 봉 종가에 진입합니다.")
         up1, dn1 = (ma_only(lad["above"]) or [None])[0], (ma_only(lad["below"]) or [None])[0]
         if up1 or dn1:

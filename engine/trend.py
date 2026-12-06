@@ -57,10 +57,12 @@ class Params:
 # Chosen with research/trend_research.py (5,832 settings, ranked on the train period, then
 # required to stay positive on the last 365 days with an equal or higher win rate). See RULES.md.
 # 2026-12: entry only when the 판단 근거 2 trend stretch (MA spread, matrend) points the same way.
+# 2026-12-06: 판단 근거 2 now uses Supertrend direction; with it 'not against' (not_opp) beats 'same'
+# (131 trades +0.37R +48R vs 68 +0.36R +24R; research/trend_filter_research.py).
 # research/ma_trend_research.py: train 60 trades 53% +0.46R / test 31 45% +0.54R, against
 # 79 53% +0.37R / 56 52% +0.38R without the filter.
 CHOSEN = Params(min_sideways=30, entry="confirm", stop="atr", stop_atr=2.0, levels="4h1d1w",
-                min_dist_atr=1.0, cluster_pct=1.5, min_rr=0.5, no_target="r3", htf="none", struct="same")
+                min_dist_atr=1.0, cluster_pct=1.5, min_rr=0.5, no_target="r3", htf="none", struct="not_opp")
 
 
 def htf_values(f4: pd.DataFrame, fh: pd.DataFrame, delta: str, cols) -> pd.DataFrame:

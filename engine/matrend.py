@@ -1,4 +1,9 @@
-"""판단 근거 2: sideways / up trend / down trend from the short moving averages 7·21·60.
+"""판단 근거 2: sideways / up trend / down trend.
+
+method "st" (chosen): direction = Supertrend(st_len, st_mult); sideways when 7·21·60 are bunched
+(band below `squeeze`), whatever the Supertrend says. method "ma": the older MA-only rule below.
+The MA-only rule lagged: 13-15% of its trend bars were moving 2+ ATR against the label over the
+last 12 bars and it missed ~30% of big moves (research/trend_filter_research.py).
 
   - band = how far apart 7·21·60 have been over the last `window` bars (highest of the three minus
     lowest of the three over that window)
@@ -36,9 +41,15 @@ class MAParams:
     exit: str = "hold"
     mode: str = "atr"
     window: int = 1         # bars the band is measured over
+    method: str = "ma"      # ma: direction from MA order + gap | st: direction from Supertrend
+    st_len: int = 10
+    st_mult: float = 2.0
 
     def label(self):
         u = UNIT[self.mode]
+        if self.method == "st":
+            return (f"[st] 슈퍼트렌드({self.st_len},{self.st_mult:g}) 방향 · {self.window}봉 동안 7·21·60 폭 "
+                    f"≤{self.squeeze:g}{u} → 횡보 · {self.hold}봉 유지")
         return (f"[{self.mode}] {self.window}봉 동안 7·21·60 폭 ≤{self.squeeze:g}{u} → 횡보 · "
                 f"7–60 간격 ≥{self.gap:g}{u} → 추세 · {self.hold}봉 유지")
 
@@ -46,7 +57,28 @@ class MAParams:
 def chosen():
     from . import config as C
     return MAParams(mas=tuple(C.MAT_MAS), gap=C.MAT_GAP, squeeze=C.MAT_SQUEEZE, hold=C.MAT_HOLD,
-                    mode=C.MAT_MODE, window=C.MAT_WINDOW)
+                    mode=C.MAT_MODE, window=C.MAT_WINDOW, method=C.MAT_METHOD, st_len=C.MAT_ST_LEN,
+                    st_mult=C.MAT_ST_MULT)
+
+
+def supertrend(f, n=10, mult=2.0):
+    """+1 / -1 per bar (0 before n bars). Bands = (high+low)/2 -/+ mult x ATR(n, Wilder-style EMA);
+    the lower band only rises and the upper only falls while price stays on their side, and the
+    direction flips when the close crosses the band of the bar before."""
+    h, l, c = (f[k].to_numpy(dtype=float) for k in ("high", "low", "close"))
+    prev = np.r_[c[0], c[:-1]]
+    tr = np.maximum(h - l, np.maximum(np.abs(h - prev), np.abs(l - prev)))
+    atr = pd.Series(tr).ewm(alpha=1 / n, adjust=False).mean().to_numpy()
+    hl2 = (h + l) / 2
+    up, dn = hl2 - mult * atr, hl2 + mult * atr
+    d = np.ones(len(c), dtype=int)
+    fu, fd = up.copy(), dn.copy()
+    for i in range(1, len(c)):
+        fu[i] = max(up[i], fu[i - 1]) if c[i - 1] > fu[i - 1] else up[i]
+        fd[i] = min(dn[i], fd[i - 1]) if c[i - 1] < fd[i - 1] else dn[i]
+        d[i] = 1 if c[i] > fd[i - 1] else -1 if c[i] < fu[i - 1] else d[i - 1]
+    d[:n] = 0
+    return d
 
 
 def measures(f, p: MAParams):
@@ -72,6 +104,12 @@ def measures(f, p: MAParams):
 
 def raw_candidates(f, p: MAParams):
     ok, up_ord, dn_ord, gap, band, gap_pct, band_pct = measures(f, p)
+    if p.method == "st":
+        with np.errstate(invalid="ignore"):
+            side = ok & (band <= p.squeeze)
+        st = supertrend(f, p.st_len, p.st_mult)
+        cand = np.where(side, 0, np.where(st == 0, 9, st))
+        return cand, up_ord, dn_ord, gap, band
     if p.mode == "q":
         thr_s = pd.Series(band).expanding(Q_MIN_BARS).quantile(p.squeeze).to_numpy()
         thr_g = pd.Series(np.abs(gap)).expanding(Q_MIN_BARS).quantile(p.gap).to_numpy()
@@ -90,11 +128,11 @@ def raw_candidates(f, p: MAParams):
 
 def strength(f, st, p: MAParams):
     """Per bar: 0 sideways, 1 trend weakening, 2 trend strengthening.
-    Strengthening = |7–60 gap| at least its value STRENGTH_BARS ago and MA7 not moving against the
-    trend over STRENGTH_SLOPE bars (so a sharp counter move turns it weaker at once, even while the
-    gap is still wide). A change must hold STRENGTH_HOLD bars so the shading does not flicker."""
+    Strengthening = the 7–60 gap in the trend's direction at least its value STRENGTH_BARS ago and
+    MA7 not moving against the trend over STRENGTH_SLOPE bars (so a sharp counter move turns it
+    weaker at once). A change must hold STRENGTH_HOLD bars so the shading does not flicker."""
     _, _, _, _, _, gap_pct, _ = measures(f, p)
-    a = np.abs(gap_pct)
+    a = np.where(st == 0, np.abs(gap_pct), gap_pct * st)
     prev = pd.Series(a).shift(STRENGTH_BARS).to_numpy()
     m7 = f[f"ma{p.mas[0]}"]
     slope = (m7 - m7.shift(STRENGTH_SLOPE)).to_numpy()
@@ -193,5 +231,6 @@ def summary(f, p: MAParams = None, line_from=0):
         # thresholds in % of price for this symbol/timeframe right now
         "squeeze_pct": round(p.squeeze * atr_pct, 2) if p.mode == "atr" else p.squeeze,
         "gap_thr_pct": round(p.gap * atr_pct, 2) if p.mode == "atr" else p.gap,
+        "method": p.method,
         "params": {**asdict(p), "mas": list(p.mas)},
     }

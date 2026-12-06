@@ -154,6 +154,26 @@ def test_strength_weak_when_ma7_turns_against_downtrend(monkeypatch):
     assert lv[8] == 2 and lv[9] == 1 and lv[10] == 1
 
 
+def test_supertrend_flips_on_close_through_band():
+    n = 40
+    close = np.r_[np.linspace(100, 130, 20), np.linspace(128, 90, 20)]
+    f = pd.DataFrame({"high": close + 1, "low": close - 1, "close": close},
+                     index=pd.date_range("2025-01-01", periods=n, freq="4h"))
+    d = MT.supertrend(f, n=5, mult=2.0)
+    assert list(d[:5]) == [0] * 5 and d[15] == 1 and d[-1] == -1
+    flip = int(np.argmax(d[20:] == -1)) + 20
+    assert 20 < flip < 30  # turns down a few bars after the top, not at the end
+
+
+def test_st_method_sideways_when_bunched():
+    close = np.r_[np.linspace(100, 130, 20)]
+    f = _ma_frame(list(close), list(close - 0.1), list(close - 0.2))  # MAs bunched within 0.2
+    p = MT.MAParams(method="st", st_len=5, squeeze=1.0, hold=1)
+    assert (MT.classify(f, p) == 0).all()
+    f2 = _ma_frame(list(close), list(close - 3), list(close - 6))     # spread out, price rising
+    assert MT.classify(f2, p)[-1] == 1
+
+
 def test_matrend_text():
     assert MT.describe([(0, 0, 28), (-1, 28, 38)]) == "28봉 횡보 → 10봉째 하락 추세"
     assert MT.segments(np.array([0, 0, 1, 1, 1])) == [(0, 0, 2), (1, 2, 5)]
