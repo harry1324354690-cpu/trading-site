@@ -415,11 +415,13 @@
           <div class="ev-title">검토 구간을 차트로 보기</div>
           <div class="band-ctl" role="group" aria-label="매수·매도 선택">${btn("buy", "매수 검토")}${btn("sell", "매도 검토")}</div>
         </div>
+        <p class="plan-basis" id="plan-basis">${esc(basisText(planBasis(d, planMode)))}</p>
         <div id="planchart"></div>
         <div class="legend plan-legend">
           <span><i style="background:#1f9d55"></i>진입</span>
           <span><i style="background:#e0453a"></i>손절</span>
           <span><i style="background:#0a64d6"></i>1차 목표</span>
+          <span><i class="dash"></i>기준 이평선, 지금 값</span>
           <span><i class="box" style="background:${HL.sup}"></i>지지 구간</span>
           <span><i class="box" style="background:${HL.res}"></i>저항 구간</span>
         </div>
@@ -792,6 +794,18 @@
   }
 
 
+  // moving averages behind the plan on screen: the zone under review and the zone used as its target.
+  // Lines are drawn flat at today's value (the data carries daily/weekly MAs as current values only).
+  const MA_RE = /^(4H|일봉|주봉) (\d+)선$/;
+  function planBasis(d, mode) {
+    const z = d.zones, p = mode && z[mode];
+    if (!p) return null;
+    const mas = (zone) => (zone ? zone.items.filter((i) => MA_RE.test(i.label)).map((i) => ({ name: i.label.replace(/^4H /, "4시간봉 "), price: i.price })) : []);
+    const tgt = p.target === null ? null : mode === "buy" ? z.resistances.find((x) => x.lo === p.target) : z.supports.find((x) => x.hi === p.target);
+    return mode === "buy" ? { res: mas(tgt), sup: mas(p.zone) } : { res: mas(p.zone), sup: mas(tgt) };
+  }
+  const basisText = (b) => (b ? `저항: ${b.res.map((x) => x.name).join(", ") || "이평선 없음"} / 지지: ${b.sup.map((x) => x.name).join(", ") || "이평선 없음"}` : "");
+
   function drawPlanChart(d) {
     if (planChart) { planChart.remove(); planChart = null; }
     const el = document.getElementById("planchart");
@@ -806,7 +820,11 @@
     }));
     planChart.applyOptions({ layout: { attributionLogo: false } }); // attribution stays on the main chart
     const zone = plan.zone;
-    const levels = [zone.lo, zone.hi, plan.entry, plan.stop, plan.target].filter((v) => v !== null && v !== undefined);
+    const basis = planBasis(d, planMode);
+    const cap = document.getElementById("plan-basis");
+    if (cap) cap.textContent = basisText(basis);
+    const maLines = [...basis.res.map((x) => ({ ...x, kind: "저항" })), ...basis.sup.map((x) => ({ ...x, kind: "지지" }))];
+    const levels = [zone.lo, zone.hi, plan.entry, plan.stop, plan.target, ...maLines.map((x) => x.price)].filter((v) => v !== null && v !== undefined);
     const line = planChart.addLineSeries({
       color: "#111111", lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: true,
       autoscaleInfoProvider: (orig) => {
@@ -823,6 +841,22 @@
     line.createPriceLine({ price: plan.entry, color: "#1f9d55", lineWidth: 2, lineStyle: 0, title: `${side} 진입` });
     line.createPriceLine({ price: plan.stop, color: "#e0453a", lineWidth: 2, lineStyle: 2, title: "손절" });
     if (plan.target !== null) line.createPriceLine({ price: plan.target, color: "#0a64d6", lineWidth: 2, lineStyle: 0, title: "1차 목표" });
+    // basis MAs: thin dashed grey; MAs sitting almost on top of each other share one label
+    const recent = bars.slice(-PLAN_BARS).map((b) => b.c);
+    const span = Math.max(...recent, ...levels) - Math.min(...recent, ...levels) || 1;
+    ["저항", "지지"].forEach((kind) => {
+      const xs = maLines.filter((x) => x.kind === kind).sort((a, b) => b.price - a.price);
+      let i = 0;
+      while (i < xs.length) {
+        let j = i;
+        while (j + 1 < xs.length && xs[i].price - xs[j + 1].price < span * 0.025) j++;
+        const group = xs.slice(i, j + 1);
+        const names = group.map((x) => x.name);
+        const title = `${kind} ${names.slice(0, 2).join(", ")}${names.length > 2 ? ` 외 ${names.length - 2}` : ""}`;
+        group.forEach((x, k) => line.createPriceLine({ price: x.price, color: "#55595f", lineWidth: 1, lineStyle: 2, axisLabelVisible: k === 0, title: k === 0 ? title : "" }));
+        i = j + 1;
+      }
+    });
 
     // highlighter zones: 유력·충분 supports/resistances + the zone under review
     // keep it simple: the zone under review, the zone used as target, and 유력 zones only
