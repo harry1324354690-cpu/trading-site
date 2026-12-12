@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from engine import board, rates
+from engine import board, carry, rates
 
 FONT = os.path.join("site", "fonts", "NanumMiRaeNaMu-subset.woff2")
 
@@ -170,3 +170,46 @@ def test_holder_distance_words():
     assert board.where(0.31) == "바로 위 +0.3%"
     assert board.where(-12.44) == "아래 -12.4%"
     assert board.signed(-0.04) == "+0.0%"
+
+
+# ---------------------------------------------------------------------------- 금리 차 · 엔/달러
+
+def test_mof_era_dates_and_two_year_column():
+    text = ("国債金利情報,,,\n基準日,1年,2年,3年\n"
+            "S49.9.24,10.327,9.362,8.83\nH31.4.26,-0.15,-0.16,-0.17\nR1.5.7,-0.15,-,-0.17\nR8.12.1,1.678,1.81,1.871\n")
+    s = carry.parse_mof_csv(text.encode("shift_jis"))
+    assert s.index[0] == pd.Timestamp("1974-09-24") and s.iloc[0] == 9.362
+    assert s.loc["2019-04-26"] == -0.16
+    assert pd.Timestamp("2019-05-07") not in s.index          # '-' = no quote
+    assert s.loc["2026-12-01"] == 1.81
+    assert carry.era_date("R8.12.1") == pd.Timestamp("2026-12-01")
+
+
+def test_spread_drop_episodes_merge_and_after_changes():
+    idx = pd.date_range("2024-01-01", "2024-12-31", freq="D")
+    spread = pd.Series(4.0, index=idx)
+    spread["2024-07-20":] = 3.70           # 0.30 below the 60-day high from Jul 20
+    spread["2024-09-30":] = 3.70           # stays: high catches up after 60 days, run ends
+    jpy = pd.Series(160.0, index=idx)
+    jpy["2024-08-05":] = 145.0             # yen stronger after the drop
+    runs = carry.drop_runs(spread)
+    assert runs[0][0] == pd.Timestamp("2024-07-20") and len(runs) == 1
+    ev = carry.after_changes(jpy, [runs[0][0]])
+    assert ev[0][30] == round((145 / 160 - 1) * 100, 2) and ev[0][90] < 0
+
+
+def test_carry_correlation_on_daily_changes():
+    idx = pd.bdate_range("2026-08-01", "2026-12-10")
+    rng = np.random.default_rng(1)
+    s = pd.Series(np.cumsum(rng.normal(0, 0.03, len(idx))) + 3, index=idx)
+    j = pd.Series(150 * (1 + s.diff().fillna(0) * 0.5).cumprod(), index=idx)
+    rho, n = carry.corr_recent(s, j)
+    assert rho > 0.95 and n >= 20
+
+
+def test_carry_mood_sentences():
+    assert carry.mood(-0.30, -3.2)[1] is True
+    assert carry.mood(-0.30, 2.0)[1] is False
+    assert carry.mood(0.02, 0.5)[1] is None
+    for ds, dj in [(-0.3, -3), (0.3, 3), (-0.3, 3), (0.3, -3), (0, 0)]:
+        assert not set(carry.mood(ds, dj)[0]) & board.NO_HAND

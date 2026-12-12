@@ -270,7 +270,12 @@ def build_board(rows):
     try:
         ind = board.build(rows)
         board.check_hand(ind)
+        cp = ind.pop("_carry_payload", None)
         write_json(os.path.join(C.SITE_DATA_DIR, "indicators.json"), ind)
+        if cp:
+            write_json(os.path.join(C.SITE_DATA_DIR, "carry.json"), cp)
+            c = ind["carry"]
+            print(f"carry   2년물 금리 차 {c['value']} ({c['date']}) / {c['status']} / 상관 {c['check']['corr_text']}")
         print(f"board   MVRV {ind['mvrv']['value']} / 실현가 {ind['realized']['realized']:,.0f} / "
               f"리스크 {ind['risk']['value']} ({ind['asof']})")
     except Exception as e:

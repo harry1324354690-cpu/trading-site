@@ -160,4 +160,20 @@ BOARD_ROI_EVENTS = {
     "bottom": ["2015-01-14", "2018-12-15", "2022-11-21"],
 }
 # Days after which the page shows "N일 전 데이터" (holders are about a week behind by design)
-BOARD_MAX_AGE_DAYS = {"coinmetrics": 3, "holders": 10, "rates": 14}
+BOARD_MAX_AGE_DAYS = {"coinmetrics": 3, "holders": 10, "rates": 14, "carry": 5}
+
+# ---- board card "금리 차 · 엔/달러" (engine/carry.py)
+CARRY_FRED = {"us2y": "DGS2", "nasdaq": "NASDAQCOM"}   # FRED daily; NASDAQCOM = Nasdaq, Inc. via FRED
+CARRY_FRED_START = "1990-01-01"
+MOF_JGB_ALL_URL = "https://www.mof.go.jp/jgbs/reference/interest_rate/data/jgbcm_all.csv"   # up to last month
+MOF_JGB_CUR_URL = "https://www.mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv"            # this month
+CARRY_MAX_AGE_HOURS = 20            # all three: once a day
+CARRY_START = "1996-10-30"          # "전체" = from the start of the yen daily data
+CARRY_FILL_DAYS = 3                 # holidays differ between US / Japan: carry a value at most 3 days
+CARRY_DROP = 0.25                   # 2-year spread at least 0.25%p below its 60-day high
+CARRY_DROP_DAYS = 60
+CARRY_EVENT_GAP_DAYS = 30           # drops less than 30 days apart are one episode
+CARRY_AFTER_DAYS = (30, 90)         # yen change measured this many days after an episode starts
+CARRY_CORR_DAYS = 90
+CARRY_CHANGE_DAYS = 60              # card: change over the last 60 days
+CARRY_CARD_DAYS = 730               # card mini chart: last 2 years

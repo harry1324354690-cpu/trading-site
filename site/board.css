@@ -112,6 +112,25 @@ a:hover { color: #fff; }
 .chip { all: unset; cursor: pointer; font-size: 13px; border: 1px solid var(--line2); border-radius: 999px; padding: 7px 14px; color: var(--soft); }
 .chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
 .chip.off { color: #666 !important; border-color: #2E2E2E !important; }
+.chip:focus-visible, .ck:focus-within { outline: 2px solid var(--blue); outline-offset: 3px; }
+/* 금리 차 · 엔/달러 detail */
+.ck { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--soft); border: 1px solid var(--line2);
+  border-radius: 999px; padding: 6px 12px 6px 10px; cursor: pointer; user-select: none; }
+.ck input { margin: 0; accent-color: var(--orange); width: 15px; height: 15px; cursor: pointer; }
+.ck i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.ck:has(input:not(:checked)) { color: #777; }
+.axis-note { font-size: 12px; color: var(--mute2); line-height: 1.5; }
+.chart.tall { height: 440px; }
+.check .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat .sub { font-size: 12px; color: #8A8A8A; margin-top: 4px; }
+.evt { width: 100%; border-collapse: collapse; font-size: 13px; }
+.evt th { text-align: left; font-weight: 500; color: var(--mute); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.evt td { font-family: var(--mono); padding: 6px 8px; border-bottom: 1px solid #222; color: #DADADA; }
+.evt td.yen { color: var(--green); }
+.evt th:not(:first-child), .evt td:not(:first-child) { text-align: right; }
+.small { font-size: 12px; color: var(--mute2); }
+.more { align-self: flex-start; font-size: 14px; color: var(--blue); text-decoration: none; border: 1px solid #2C4666; border-radius: 999px; padding: 8px 14px; }
+.more:hover { background: #1B2633; }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; }
 .memo { background: var(--postit); color: var(--ink); padding: 22px 20px; transform: rotate(-1deg); font-family: var(--handf);
   font-size: 23px; line-height: 1.45; }
@@ -137,6 +156,8 @@ footer.foot { border-top: 1px solid var(--line); padding-top: 14px; font-size: 1
   .chart { height: 300px; }
   .chart.short { height: 180px; }
   .panel { padding: 12px; }
+  .chart.tall { height: 360px; }
+  .check .stats { grid-template-columns: 1fr; }
   .memo { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -13,7 +13,7 @@ import sys
 
 import pandas as pd
 
-from . import binance, config, onchain, rates, yahoo
+from . import binance, carry, config, onchain, rates, yahoo
 from .common import FetchError
 
 META_PATH = os.path.join(config.CACHE_DIR, "meta.json")
@@ -144,6 +144,7 @@ def run_all(symbols=None):
         print("              " + "  ".join(f"{k}: {v}" for k, v in msgs.items()))
     except FetchError as e:
         print(f"rates         실패: {e}")
+    print("carry         " + "  ".join(f"{k}: {v}" for k, v in carry.fetch().items()))
     return meta
 
 

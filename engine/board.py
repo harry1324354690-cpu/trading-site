@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
-from . import onchain, rates
+from . import carry, onchain, rates
 
 SRC_CM = "Coin Metrics Community"
 SRC_BG = "BGeometrics 무료 API"
@@ -518,6 +518,7 @@ def build(summary_rows=None):
     rt, rinfo = rates.load()
     rk = risk_series(mv)
     live = next((r["price"] for r in (summary_rows or []) if r["symbol"] == "BTC"), None)
+    carry_card, carry_payload = carry_parts(rt, mv)
     out = {
         "generated_at": pd.Timestamp.now(tz="UTC").isoformat(),
         "asof": dstr(mv.index[-1]),
@@ -527,6 +528,8 @@ def build(summary_rows=None):
                                    _fetched(os.path.join(onchain.HIST_DIR, "holders.csv"))),
             "rates": source_info("rates", "FRED, 한국은행 ECOS, 수동 입력, BIS",
                                  max(i["last_date"] for i in rinfo.values()) if rinfo else None, rates.fetched_at()),
+            "carry": source_info("carry", "FRED DGS2, 일본 재무성, Yahoo Finance, Nasdaq, Inc. via FRED",
+                                 carry_card["date"] if carry_card else None, carry.fetched_at()),
         },
         "ma": ma_card(summary_rows),
         "mvrv": mvrv_card(mv),
@@ -535,15 +538,37 @@ def build(summary_rows=None):
         "holders": holders_card(h, mv, live) if h is not None else None,
         "roi": roi_card(mv, rt, rinfo),
         "rates": rates_card(rt, rinfo) if rinfo and set(rates.COUNTRIES) <= set(rinfo) else None,
+        "carry": carry_card,
         "daily": daily_payload(mv, rk, h),
     }
+    out["_carry_payload"] = carry_payload   # written to carry.json by build.py, not into indicators.json
     return out
+
+
+def jpy_daily_close():
+    """USD/JPY daily closes from the MA Desk cache (closed days only), indexed by date."""
+    from .fetch import load_cached
+    df = load_cached("JPY", "1d")
+    if df is None or df.empty:
+        return None
+    s = df["close"].copy()
+    s.index = s.index.tz_convert(None).normalize() if s.index.tz is not None else s.index.normalize()
+    today = pd.Timestamp.now(tz="UTC").tz_convert(None).normalize()
+    return s[s.index < today]
+
+
+def carry_parts(rt, mv):
+    try:
+        return carry.build(rt, jpy_daily_close(), mv["price"].dropna())
+    except Exception as e:  # noqa: BLE001 - a broken carry card must not stop the other cards
+        print(f"carry   실패: {e}")
+        return None, None
 
 
 def hand_texts(ind):
     """Every sentence the page writes in the handwriting font (for the glyph test)."""
     out = []
-    for k in ("ma", "mvrv", "realized", "risk", "holders", "roi", "rates"):
+    for k in ("ma", "mvrv", "realized", "risk", "holders", "roi", "rates", "carry"):
         c = ind.get(k) or {}
         if c.get("hand"):
             out.append(c["hand"])
