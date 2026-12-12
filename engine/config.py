@@ -129,6 +129,19 @@ MAT_WINDOW = 12
 BIS_URL = "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.US+JP+KR"
 BIS_START = "2000-01-01"
 RATES_MAX_AGE_HOURS = 20            # policy rates: at most one download a day
+# Policy rates, first choice per country (BIS is the fallback, data/rates_manual.csv beats BIS)
+FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"   # needs FRED_API_KEY
+FRED_CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"       # same series, no key
+FRED_SERIES = {"US_U": "DFEDTARU", "US_L": "DFEDTARL"}                 # Fed target range, upper / lower
+FRED_START = "2008-12-16"           # the target range starts here (before: one target rate, from BIS)
+ECOS_URL = "https://ecos.bok.or.kr/api/StatisticSearch"                # needs ECOS_API_KEY
+ECOS_STAT, ECOS_ITEM = "722Y001", "0101000"                            # 한국은행 기준금리, daily
+ECOS_START = "20000101"
+RATES_API_MAX_AGE_HOURS = 3         # FRED / ECOS: every 3 hours (a new decision shows the next day)
+RATES_MANUAL = "data/rates_manual.csv"
+# From the Mar 2017 decision on, a new Fed range takes effect the day after the decision (FRED dates the
+# change on the effective day); earlier changes took effect on the decision day
+FED_EFFECTIVE_NEXT_DAY_FROM = "2017-03-01"
 
 BOARD_MVRV_LINE = 1.0               # MVRV below 1 = the average holder is at a loss
 BOARD_MVRV_MERGE_DAYS = 60          # below-1 runs this close together count as one episode

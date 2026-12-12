@@ -7,8 +7,8 @@
   const STATE_KO = { UP_CONF: "상승 확정", UP_TRY: "상승 시도", SIDE: "횡보", DOWN_TRY: "하락 시도", DOWN_CONF: "하락 확정" };
   const STATE_COLOR = { UP_CONF: "#1f9d55", UP_TRY: "#a8e0bd", SIDE: "#d9d9de", DOWN_TRY: "#f4b8b3", DOWN_CONF: "#e0453a" };
   const MAS = [7, 21, 60, 120, 224, 365];
-  // 7 light sky blue, 21 light green, then heavier and darker towards black
-  const MA_COLOR = { 7: "#7cc8f0", 21: "#86d29a", 60: "#6b7280", 120: "#4b5563", 224: "#2b3036", 365: "#0d0d0d" };
+  // dark theme: 7 light sky blue, 21 light green, then heavier and brighter towards white
+  const MA_COLOR = { 7: "#7cc8f0", 21: "#86d29a", 60: "#6B7385", 120: "#959CAA", 224: "#C2C7D0", 365: "#F2F2F2" };
   const MA_WIDTH = { 7: 1.5, 21: 1.5, 60: 1.5, 120: 1.75, 224: 2, 365: 2.25 };
   const GRADE_CLASS = { "유력": "g1", "충분": "g2", "적절": "g3" };
   const KST = 9 * 3600;
@@ -23,7 +23,7 @@
   const MAIN_BARS = 300;   // first view of the main chart
   let ltCharts = [];
   let ltRange = "holders";
-  const LT_COLOR = { lth: "#1e3a8a", sth: "#c2410c", accum: "#15803d" };
+  const LT_COLOR = { lth: "#6F8FE0", sth: "#E8743B", accum: "#2BB673" };
   const HL = { sup: "rgba(170, 240, 90, 0.38)", res: "rgba(255, 140, 200, 0.32)" }; // highlighter tints
 
   // ---------- helpers ----------
@@ -252,7 +252,7 @@
     const charts = `
       <div class="chart-card">
         <div class="legend">
-          <span><i style="background:#111"></i>4시간봉 종가</span>
+          <span><i style="background:#F2F2F2"></i>4시간봉 종가</span>
           <span><i class="box" style="background:${BOX[0].fill[0]};border:1px solid ${BOX[0].bd}"></i>횡보</span>
           <span><i class="box" style="background:${BOX[1].fill[1]};border:1px solid ${BOX[1].bd}"></i><i class="box" style="background:${BOX[1].fill[0]};border:1px solid ${BOX[1].bd}"></i>상승 추세, 진하면 강해지는 중</span>
           <span><i class="box" style="background:${BOX[-1].fill[1]};border:1px solid ${BOX[-1].bd}"></i><i class="box" style="background:${BOX[-1].fill[0]};border:1px solid ${BOX[-1].bd}"></i>하락 추세</span>
@@ -411,7 +411,7 @@
         <p class="plan-basis">${esc(near(pos.above, "바로 위 저항"))} / ${esc(near(pos.below, "바로 아래 지지"))}</p>
         <div id="poschart"></div>
         <div class="legend plan-legend">
-          <span><i style="background:#111"></i>4시간봉 종가</span>
+          <span><i style="background:#F2F2F2"></i>4시간봉 종가</span>
           ${Object.entries(TF_LINE).map(([tf, c]) => `<span><i style="background:${c.color};height:${c.width + 1}px"></i>${TF_KO[tf]} 이평</span>`).join("")}
           <span class="small">위는 저항, 아래는 지지. 이평선은 지금 값</span>
         </div>
@@ -476,7 +476,7 @@
       <div class="chart-card">
         <div class="plan-top">
           <div class="legend" style="padding:0">
-            <span><i style="background:#111"></i>BTC 가격, 일봉 로그</span>
+            <span><i style="background:#F2F2F2"></i>BTC 가격, 일봉 로그</span>
             <span><i style="background:${LT_COLOR.lth}"></i>장기보유자 평단</span>
             <span><i style="background:${LT_COLOR.sth}"></i>단기보유자 평단</span>
             <span><i style="background:${LT_COLOR.accum}"></i>모아가기 시작선, 구간 바닥</span>
@@ -533,7 +533,7 @@
       const els = [...sec.querySelectorAll("[data-mark]")];
       if (!els.length) return;
       const anns = els.map((el) => RN.annotate(el, {
-        type: el.dataset.mark, color: "#1F2A48", strokeWidth: 2, animationDuration: 700,
+        type: el.dataset.mark, color: "#F2D98A", strokeWidth: 2, animationDuration: 700,
         animate: !!markIO, padding: el.dataset.mark === "circle" ? [2, 6] : 1, iterations: 1,
       }));
       sec._anns = anns;
@@ -564,8 +564,8 @@
   const baseChartOptions = (LW, extra) => Object.assign({
     autoSize: true,
     localization: { priceFormatter: (v) => fmt(v), locale: "ko-KR" },
-    layout: { background: { color: "transparent" }, textColor: "#86868b", fontSize: 11, fontFamily: getComputedStyle(document.documentElement).fontFamily },
-    grid: { vertLines: { visible: false }, horzLines: { color: "rgba(0,0,0,0.05)" } },
+    layout: { background: { color: "transparent" }, textColor: "#8A8A8A", fontSize: 11, fontFamily: getComputedStyle(document.documentElement).fontFamily },
+    grid: { vertLines: { visible: false }, horzLines: { color: "rgba(255,255,255,0.06)" } },
     rightPriceScale: { borderVisible: false, minimumWidth: 72 },
     timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
     crosshair: { mode: LW.CrosshairMode.Normal },
@@ -643,12 +643,12 @@
       }));
       const lv = tr.levels || {};
       if (lv.entry !== undefined && tr.stage === "open") {
-        candles.createPriceLine({ price: lv.entry, color: "#3a3a3c", lineWidth: 1, lineStyle: 0, title: "진입" });
+        candles.createPriceLine({ price: lv.entry, color: "#BDBDBD", lineWidth: 1, lineStyle: 0, title: "진입" });
         candles.createPriceLine({ price: lv.stop, color: "#e0453a", lineWidth: 1, lineStyle: 2, title: "손절" });
         candles.createPriceLine({ price: lv.target, color: "#1f9d55", lineWidth: 2, lineStyle: 0, title: "익절 " + lv.target_names });
       } else if (lv.range_hi !== undefined && tr.stage === "sideways") {
-        candles.createPriceLine({ price: lv.range_hi, color: "#7a5c00", lineWidth: 1, lineStyle: 2, title: "횡보 상단" });
-        candles.createPriceLine({ price: lv.range_lo, color: "#7a5c00", lineWidth: 1, lineStyle: 2, title: "횡보 하단" });
+        candles.createPriceLine({ price: lv.range_hi, color: "#D9B44A", lineWidth: 1, lineStyle: 2, title: "횡보 상단" });
+        candles.createPriceLine({ price: lv.range_lo, color: "#D9B44A", lineWidth: 1, lineStyle: 2, title: "횡보 하단" });
       }
       marks.sort((a, z) => a.time - z.time);
       candles.setMarkers(marks);
@@ -657,13 +657,13 @@
     // RSI pane: fixed 0..100 with 30 / 50 / 70 guides
     const rsiData = bars.filter((x) => x.rsi !== null).map((x) => ({ time: t(x), value: x.rsi }));
     const rsiS = rsiC.addLineSeries({
-      color: "#3a3a3c", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true,
+      color: "#CFCFCF", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true,
       autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
     });
     rsiS.setData(rsiData);
     [[summary.div.bear_min, "과매수"], [summary.div.bull_max, "과매도"]].forEach(([v, title]) =>
-      rsiS.createPriceLine({ price: v, color: "rgba(0,0,0,0.28)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title }));
-    rsiS.createPriceLine({ price: 50, color: "rgba(0,0,0,0.08)", lineWidth: 1, lineStyle: 0, axisLabelVisible: false });
+      rsiS.createPriceLine({ price: v, color: "rgba(255,255,255,0.32)", lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title }));
+    rsiS.createPriceLine({ price: 50, color: "rgba(255,255,255,0.10)", lineWidth: 1, lineStyle: 0, axisLabelVisible: false });
 
     // keep both panes on the same bars
     let syncing = false;
@@ -721,7 +721,7 @@
   let structChart = null;
   // fill per bar: [weakening (7–60 gap narrowing), strengthening (gap widening)]
   const BOX = {
-    0: { fill: ["rgba(0,0,0,0.07)", "rgba(0,0,0,0.07)"], bd: "rgba(0,0,0,0.28)", name: "횡보" },
+    0: { fill: ["rgba(255,255,255,0.06)", "rgba(255,255,255,0.06)"], bd: "rgba(255,255,255,0.30)", name: "횡보" },
     1: { fill: ["rgba(52,199,89,0.10)", "rgba(52,199,89,0.32)"], bd: "rgba(31,157,85,0.75)", name: "상승 추세" },
     "-1": { fill: ["rgba(255,59,48,0.08)", "rgba(255,59,48,0.28)"], bd: "rgba(224,69,58,0.75)", name: "하락 추세" },
   };
@@ -732,11 +732,11 @@
     const LW = window.LightweightCharts;
     const pts = (d.line4h || []).map(([t, c]) => ({ time: t + KST, value: c }));
     structChart = LW.createChart(el, baseChartOptions(LW, {
-      layout: { background: { color: "transparent" }, textColor: "#86868b", fontSize: 11, fontFamily: getComputedStyle(document.documentElement).fontFamily },
-      grid: { vertLines: { visible: false }, horzLines: { color: "rgba(0,0,0,0.04)" } },
+      layout: { background: { color: "transparent" }, textColor: "#8A8A8A", fontSize: 11, fontFamily: getComputedStyle(document.documentElement).fontFamily },
+      grid: { vertLines: { visible: false }, horzLines: { color: "rgba(255,255,255,0.05)" } },
     }));
     structChart.applyOptions({ layout: { attributionLogo: false } });
-    const line = structChart.addLineSeries({ color: "#111111", lineWidth: 2, priceLineVisible: false, lastValueVisible: true });
+    const line = structChart.addLineSeries({ color: "#F2F2F2", lineWidth: 2, priceLineVisible: false, lastValueVisible: true });
     line.setData(pts);
     const index = new Map(pts.map((p, i) => [p.time, i]));
     const first = pts.length ? pts[0].time : 0;
@@ -784,7 +784,7 @@
 
 
   // ---------- 6b. where the price is now among the 4H / daily / weekly moving averages ----------
-  const TF_LINE = { "4h": { color: "#1F6FC4", width: 1.5 }, "1d": { color: "#B85C00", width: 2 }, "1w": { color: "#7D3AA8", width: 2.5 } };
+  const TF_LINE = { "4h": { color: "#4A90E2", width: 1.5 }, "1d": { color: "#E8743B", width: 2 }, "1w": { color: "#B07CE0", width: 2.5 } };
   const POS_EACH_SIDE = 4;
   let posChart = null;
   // every MA the engine reports (current values), nearest first on each side of the price
@@ -822,13 +822,13 @@
     const LABEL_W = narrow ? 92 : 150, GAP = 26;   // label column + elbow, kept clear of the price line
     const nBars = narrow ? 120 : PLAN_BARS;
     posChart = LW.createChart(el, baseChartOptions(LW, {
-      grid: { vertLines: { visible: false }, horzLines: { color: "rgba(0,0,0,0.04)" } },
+      grid: { vertLines: { visible: false }, horzLines: { color: "rgba(255,255,255,0.05)" } },
       rightPriceScale: { borderVisible: false, minimumWidth: 72, scaleMargins: { top: 0.06, bottom: 0.06 } },
     }));
     posChart.applyOptions({ layout: { attributionLogo: false } });
     const values = lv.map((x) => x.value);
     const line = posChart.addLineSeries({
-      color: "#111111", lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: true,
+      color: "#F2F2F2", lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: true,
       autoscaleInfoProvider: (orig) => {
         const r = orig();
         if (!r || !values.length) return r;
@@ -855,12 +855,12 @@
       spread(items, LH, 2, H);
       const colX = plotW - 4, left = colX - LABEL_W;
       const svg = items.map((it) => {
-        const c = it.now ? "#111" : TF_LINE[it.x.tf].color;
+        const c = it.now ? "#F2F2F2" : TF_LINE[it.x.tf].color;
         const cy = it.ly + LH / 2;
         return `<polyline points="${left - GAP},${it.y} ${left - GAP / 2},${it.y} ${left},${cy}" fill="none" stroke="${c}" stroke-width="1.25"/>`;
       }).join("");
       layer.innerHTML = `<svg width="${plotW}" height="${H}">${svg}</svg>` + items.map((it) => {
-        const c = it.now ? "#111" : TF_LINE[it.x.tf].color;
+        const c = it.now ? "#F2F2F2" : TF_LINE[it.x.tf].color;
         return `<b class="${it.now ? "now" : ""}" style="top:${it.ly}px;left:${left}px;width:${LABEL_W}px;color:${c};border-color:${c}">${esc(it.text)}</b>`;
       }).join("");
     };
@@ -896,7 +896,7 @@
     zc.applyOptions({ layout: { attributionLogo: false } });
     ltCharts.push(pc, zc);
 
-    pc.addLineSeries({ color: "#111111", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true })
+    pc.addLineSeries({ color: "#F2F2F2", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true })
       .setData(lt.mvrv.map(([t, p]) => ({ time: t, value: p })));
     const hold = (i) => lt.holders.filter((r) => r[i] !== null).map((r) => ({ time: r[0], value: r[i] }));
     pc.addLineSeries({ color: LT_COLOR.lth, lineWidth: 2.25, priceLineVisible: false, lastValueVisible: true, title: "장기 평단" }).setData(hold(1));
@@ -906,10 +906,10 @@
       .setData(lt.holders.filter((r) => r[1] !== null).map((r) => ({ time: r[0], value: r[1] * (1 - pct / 100) }))));
 
     // MVRV Z keeps one point per day (blank where not yet computable) so both panes share bar indices
-    const zs = zc.addLineSeries({ color: "#2b3036", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true });
+    const zs = zc.addLineSeries({ color: "#CFCFCF", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true });
     zs.setData(lt.mvrv.map(([t, , z]) => (z === null ? { time: t } : { time: t, value: z })));
-    zs.createPriceLine({ price: 0, color: "rgba(0,0,0,0.35)", lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "저평가 기준" });
-    zs.createPriceLine({ price: 3, color: "rgba(0,0,0,0.35)", lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "과열 기준" });
+    zs.createPriceLine({ price: 0, color: "rgba(255,255,255,0.35)", lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "저평가 기준" });
+    zs.createPriceLine({ price: 3, color: "rgba(255,255,255,0.35)", lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "과열 기준" });
 
     // highlighter bands on the Z pane: below 0 and above 3
     const layer = document.createElement("div");
@@ -1040,6 +1040,18 @@
     });
     show();
   }
+
+  // ---------- long dashes in engine sentences -> commas, on screen only (data unchanged) ----------
+  function undash(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (n.nodeValue.includes("—")) n.nodeValue = n.nodeValue.replace(/\s*—\s*/g, ", ");
+    }
+  }
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType === 1) undash(n);
+    else if (n.nodeType === 3 && n.nodeValue.includes("—")) n.nodeValue = n.nodeValue.replace(/\s*—\s*/g, ", ");
+  }))).observe(document.body, { childList: true, subtree: true });
 
   init();
 })();

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["engine/**", "site/**", ".github/workflows/**"]
+    paths: ["engine/**", "site/**", ".github/workflows/**", "data/rates_manual.csv"]
 
 permissions:
   contents: write
@@ -31,6 +31,9 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Fetch prices (falls back to the cached data if a source fails)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}   # optional: without it the keyless FRED CSV is used
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}   # optional: without it data/rates_manual.csv, then BIS
         run: python -m engine.fetch || echo "::warning::some data could not be fetched - previous data is used"
       - name: Judgments, backtests and records
         run: python -m engine.build

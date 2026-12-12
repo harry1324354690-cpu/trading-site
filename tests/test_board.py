@@ -96,3 +96,77 @@ def test_handwriting_sentences_use_only_font_glyphs():
     for t in board.hand_texts(ind):
         missing = sorted({c for c in t if c != " " and ord(c) not in cmap})
         assert not missing, (t, missing)
+
+
+# ---------------------------------------------------------------------------- policy rates merge
+
+def _bis(last="2026-11-02"):
+    idx = pd.date_range("2026-01-01", last, freq="D")
+    df = pd.DataFrame({"US": 3.875, "JP": 1.0, "KR": 3.0}, index=idx)
+    return df
+
+
+def test_manual_entry_beats_late_bis_but_not_a_later_change():
+    bis = _bis()
+    manual = [{"decision": pd.Timestamp("2026-11-26"), "country": "KR", "lo": 3.25, "hi": 3.25}]
+    df, info = rates.combine(bis=bis, manual=manual)
+    assert info["KR"]["events"][-1]["hi"] == 3.25 and info["KR"]["source"] == "MANUAL"
+    assert info["KR"]["events"][-1]["decision"] == pd.Timestamp("2026-11-26")
+    # BIS catches up later with a newer cut: the newer change wins over the manual line
+    bis2 = _bis("2027-03-01")
+    bis2.loc["2026-11-27":, "KR"] = 3.25
+    bis2.loc["2027-02-20":, "KR"] = 3.0
+    _, info2 = rates.combine(bis=bis2, manual=manual)
+    assert info2["KR"]["events"][-1]["hi"] == 3.0
+    assert [e["hi"] for e in info2["KR"]["events"]][-2:] == [3.25, 3.0]
+
+
+def test_us_range_from_bis_midpoint_and_manual_range():
+    bis = _bis()
+    _, info = rates.combine(bis=bis)
+    assert (info["US"]["events"][-1]["lo"], info["US"]["events"][-1]["hi"]) == (3.75, 4.0)
+    manual = [{"decision": pd.Timestamp("2026-12-09"), "country": "US", "lo": 4.0, "hi": 4.25}]
+    df, info = rates.combine(bis=bis, manual=manual)
+    e = info["US"]["events"][-1]
+    assert (e["lo"], e["hi"]) == (4.0, 4.25)
+    assert e["eff"] == pd.Timestamp("2026-12-10") and e["decision"] == pd.Timestamp("2026-12-09")
+    assert df.loc["2026-12-10", "US_U"] == 4.25 and df.loc["2026-12-09", "US_U"] == 4.0
+
+
+def test_api_covers_its_span_and_decision_day():
+    bis = _bis("2026-12-08")
+    fidx = pd.date_range("2026-08-01", "2026-12-12", freq="D")
+    fred = pd.DataFrame({"US_L": 3.5, "US_U": 3.75}, index=fidx)
+    fred.loc["2026-09-17":, ["US_L", "US_U"]] = [3.75, 4.0]
+    fred.loc["2026-12-10":, ["US_L", "US_U"]] = [4.0, 4.25]
+    # a stale manual line inside the API span is ignored
+    manual = [{"decision": pd.Timestamp("2026-10-01"), "country": "US", "lo": 9.0, "hi": 9.25}]
+    df, info = rates.combine(bis=bis, fred=fred, manual=manual)
+    assert info["US"]["source"] == "FRED"
+    assert [f"{e['decision']:%Y-%m-%d}" for e in info["US"]["events"]][-2:] == ["2026-09-16", "2026-12-09"]
+    assert df["US_U"].max() == 4.25
+
+
+def test_fed_decision_day():
+    assert rates.fed_decision("2026-09-17") == pd.Timestamp("2026-09-16")
+    assert rates.fed_decision("2022-03-17") == pd.Timestamp("2022-03-16")
+    assert rates.fed_decision("2015-12-16") == pd.Timestamp("2015-12-16")   # FRED dated it on the decision day
+
+
+def test_manual_file_parse(tmp_path):
+    p = tmp_path / "m.csv"
+    p.write_text("# note\ndate,country,rate\n2026-12-09,US,4.00~4.25\n2026-11-26,kr,3.25\n", encoding="utf-8")
+    m = rates.load_manual(str(p))
+    assert m[0]["lo"] == 4.0 and m[0]["hi"] == 4.25 and m[1]["country"] == "KR" and m[1]["lo"] == 3.25
+
+
+def test_fred_csv_parse():
+    text = "observation_date,DFEDTARU,DFEDTARL\n2026-12-09,4.00,3.75\n2026-12-10,4.25,4.00\n2026-12-11,.,.\n"
+    d = rates.parse_fred_csv(text)
+    assert list(d.columns) == ["US_L", "US_U"] and len(d) == 2 and d.iloc[-1]["US_U"] == 4.25
+
+
+def test_holder_distance_words():
+    assert board.where(0.31) == "바로 위 +0.3%"
+    assert board.where(-12.44) == "아래 -12.4%"
+    assert board.signed(-0.04) == "+0.0%"

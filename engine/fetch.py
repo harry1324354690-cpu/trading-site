@@ -136,9 +136,12 @@ def run_all(symbols=None):
     except FetchError as e:
         print(f"onchain       실패: {e}")
     try:
-        r, stale = rates.fetch()
-        last = {c: f"{r[c].dropna().iloc[-1]}% ({r[c].dropna().index[-1]:%Y-%m-%d})" for c in rates.COUNTRIES}
-        print(f"rates         {'STALE ' if stale else ''}" + "  ".join(f"{c} {v}" for c, v in last.items()))
+        _, info, msgs = rates.fetch()
+        last = {c: f"{i['events'][-1]['lo']:g}~{i['events'][-1]['hi']:g}%" if c == "US" else f"{i['events'][-1]['hi']:g}%"
+                for c, i in info.items()}
+        print("rates         " + "  ".join(f"{c} {v} ({info[c]['source']}, {info[c]['events'][-1]['decision']:%Y-%m-%d})"
+                                         for c, v in last.items()))
+        print("              " + "  ".join(f"{k}: {v}" for k, v in msgs.items()))
     except FetchError as e:
         print(f"rates         실패: {e}")
     return meta

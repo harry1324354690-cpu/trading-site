@@ -6,7 +6,7 @@
   const app = document.getElementById("app");
   const asofEl = document.getElementById("asof");
   const DAY = 86400;
-  const C = { blue: "#4A90E2", orange: "#E8743B", green: "#2BB673", band: "#1F4A35", brown: "#5A2E1C", white: "#DADADA", grid: "#262626" };
+  const C = { red: "#E5484D", blue: "#4A90E2", orange: "#E8743B", green: "#2BB673", band: "#1F4A35", brown: "#5A2E1C", white: "#DADADA", grid: "#262626" };
   const AXIS_W = window.innerWidth < 600 ? 62 : 92;   // price axis width, equal on stacked charts
   const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -24,6 +24,9 @@
   const dateOf = (t) => new Date(t * 1000).toISOString().slice(0, 10);
   const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const ageDays = (s) => s ? Math.round((toTime(kstToday()) - toTime(s)) / DAY) : null;
+  const md = (s) => s ? `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}` : "";
+  const kstStamp = (iso) => { if (!iso) return ""; const k = new Date(Date.parse(iso) + 9 * 3600e3).toISOString(); return `${md(k)} ${k.slice(11, 16)}`; };
+  const asofOf = (src) => D.sources[src] ? md(D.sources[src].last_date) : "";
   const koDate = (s) => { const [y, m, d] = s.split("-").map(Number); return `${y}년 ${m}월 ${d}일`; };
 
   function staleBadge(srcKey) {
@@ -37,6 +40,7 @@
     if (!r) return "";
     const max = D.sources.rates.max_age_days;
     return Object.values(r.countries).map((c) => {
+      if (c.manual) return `<span class="stale manual">${esc(c.name)} 수동 입력값</span>`;
       const a = ageDays(c.last_date);
       return a > max ? `<span class="stale">${esc(c.name)} ${a}일 전 데이터</span>` : "";
     }).join(" ");
@@ -105,7 +109,7 @@
     const rows = m.rows.map((r) => `<div><span>${esc(r.name)}</span><span class="lbl ${LABEL_CLASS(r.label)}">${esc(r.label_ko)}</span></div>`).join("");
     return card("ma", "한눈 정리", "이평선 배열 · 6개 자산", `<div class="ma-grid">${rows}</div>`,
       `<span class="word">${esc(m.title)}</span><span class="st">4시간봉 기준</span>${m.stale ? '<span class="stale">일부 오래된 데이터</span>' : ""}`, m.hand,
-      "한눈 정리 열기");
+      "한눈 정리 열기", kstStamp(D.generated_at));
   }
 
   function cardMvrv() {
@@ -114,7 +118,7 @@
     const y = logY(lo, hi);
     const zones = zoneRects(runsOf(d.mvrv, (v) => v < 1, 0, N - 1), 0, N - 1, C.band);
     return card("mvrv", "MVRV", "시가총액 ÷ 실현시가총액", svg(zones + line(pathOf(sampled(d.price, 0, N - 1, y)), C.blue)),
-      num(m.value.toFixed(3)) + status(m.status, m.met) + staleBadge("coinmetrics"), m.hand, "MVRV 자세히 보기");
+      num(m.value.toFixed(3)) + status(m.status, m.met) + staleBadge("coinmetrics"), m.hand, "MVRV 자세히 보기", asofOf("coinmetrics"));
   }
 
   function cardReal() {
@@ -126,7 +130,7 @@
     const band = `<rect x="850" y="${yh.toFixed(1)}" width="150" height="${(yl - yh).toFixed(1)}" fill="${C.brown}"/>`;
     return card("real", "실현 가격 · 추정 저점", "2024년부터",
       svg(band + line(pathOf(sampled(d.real, i0, i1, y)), C.white, 1.2, "4 4") + line(pathOf(sampled(d.price, i0, i1, y)), C.blue)),
-      num(usd(r.floor.mid)) + status(r.status) + staleBadge("coinmetrics"), r.hand, "실현 가격과 추정 저점 자세히 보기");
+      num(usd(r.floor.mid)) + status(r.status) + staleBadge("coinmetrics"), r.hand, "실현 가격과 추정 저점 자세히 보기", asofOf("coinmetrics"));
   }
 
   function cardRisk() {
@@ -137,7 +141,7 @@
     const zones = zoneRects(runsOf(d.risk, (v) => v < 10, i0, i1), i0, i1, C.band);
     return card("risk", "온체인 리스크 지수", "자체 계산 · 0~100",
       svg(zones + line(pathOf(sampled(d.risk, i0, i1, yr)), C.orange, 1) + line(pathOf(sampled(d.price, i0, i1, y)), C.blue)),
-      num(String(k.display)) + status(k.status, k.met) + staleBadge("coinmetrics"), k.hand, "온체인 리스크 지수 자세히 보기");
+      num(String(k.display)) + status(k.status, k.met) + staleBadge("coinmetrics"), k.hand, "온체인 리스크 지수 자세히 보기", asofOf("coinmetrics"));
   }
 
   function holderSeries() {
@@ -157,7 +161,7 @@
     return card("holders", "단기·장기 보유자 평단", "약 1주 지연",
       svg(line(pathOf(sampled(sth, i0, i1, y)), C.orange, 1.3) + line(pathOf(sampled(lth, i0, i1, y)), C.white, 1.3, "4 4")
         + line(pathOf(sampled(d.price, i0, i1, y)), C.blue)),
-      `<span class="word">${esc(hd.big)}</span>` + status(hd.status) + staleBadge("holders"), hd.hand, "보유자 평단 자세히 보기");
+      `<span class="word">${esc(hd.big)}</span>` + status(hd.status) + staleBadge("holders"), hd.hand, "보유자 평단 자세히 보기", asofOf("holders"));
   }
 
   function cardRoi() {
@@ -172,16 +176,16 @@
     const zero = y(1).toFixed(1);
     return card("roi", "기준점 이후 ROI", "연준 첫 금리 인상",
       svg(`<line x1="0" x2="${W}" y1="${zero}" y2="${zero}" stroke="#333" vector-effect="non-scaling-stroke"/>` + paths),
-      `<span class="num" style="color:${C.green}">${esc(r.value)}</span>` + status(r.status) + staleBadge("coinmetrics"), r.hand,
-      "기준점 이후 수익률 자세히 보기");
+      `<span class="num" style="color:${r.value.startsWith("-") ? C.red : "#FFFFFF"}">${esc(r.value)}</span>` + status(r.status) + staleBadge("coinmetrics"), r.hand,
+      "기준점 이후 수익률 자세히 보기", asofOf("coinmetrics"));
   }
 
-  function rateDaily(c, from) {
-    // expand change points to one value per day from `from` to the country's last date
+  function rateDaily(c, from, key) {
+    // expand change points to one value per day from `from` to the last step (today's data date)
     const out = [];
-    const st = c.steps;
+    const st = c[key || "steps"];
     let j = 0;
-    for (let t = toTime(from); t <= toTime(c.last_date); t += DAY) {
+    for (let t = toTime(from); t <= toTime(st[st.length - 1][0]); t += DAY) {
       while (j + 1 < st.length && toTime(st[j + 1][0]) <= t) j++;
       if (toTime(st[j][0]) <= t) out.push({ time: t, value: st[j][1] });
     }
@@ -194,6 +198,7 @@
     if (!r) return "";
     const from = "2010-01-01";
     const series = Object.entries(r.countries).map(([k, c]) => [k, rateDaily(c, from)]);
+    if (r.countries.US.steps_lo) series.push(["US_L", rateDaily(r.countries.US, from, "steps_lo")]);
     const t0 = toTime(from), t1 = Math.max(...series.map(([, s]) => s[s.length - 1].time));
     const [lo, hi] = range(series.map(([, s]) => s.map((p) => p.value)));
     const y = linY(Math.min(0, lo) - 0.2, hi + 0.3);
@@ -201,18 +206,18 @@
     const paths = series.map(([k, s]) => {
       const step = Math.max(1, Math.ceil(s.length / 500));
       const pts = s.filter((_, i) => i % step === 0 || i === s.length - 1).map((p) => [x(p.time), y(p.value)]);
-      return line(pathOf(pts), RATE_COLOR[k], k === "US" ? 1.6 : 1.3, k === "KR" ? "4 4" : null);
+      return line(pathOf(pts), RATE_COLOR[k] || C.blue, k === "US" ? 1.6 : k === "US_L" ? 0.9 : 1.3, k === "KR" ? "4 4" : null);
     }).join("");
     return card("rates", "기준금리", "미국 · 일본 · 한국", svg(paths),
-      num(r.value) + status(r.status) + ratesStale(), r.hand, "기준금리 자세히 보기");
+      num(r.value) + status(r.status) + ratesStale(), r.hand, "기준금리 자세히 보기", asofOf("rates"));
   }
 
   const num = (s) => `<span class="num">${esc(s)}</span>`;
   const status = (s, met) => `<span class="st${met ? " met" : ""}">${met ? "● " : ""}${esc(s)}</span>`;
 
-  function card(view, title, sub, visual, valueHtml, hand, aria) {
+  function card(view, title, sub, visual, valueHtml, hand, aria, asof) {
     return `<button class="card" data-view="${view}" aria-label="${esc(aria)}">
-      <div class="card-h"><b>${esc(title)}</b><span>${esc(sub)}</span></div>
+      <div class="card-h"><b>${esc(title)}</b><span>${esc(sub)}${asof ? `<em class="asof-c">기준 ${esc(asof)}</em>` : ""}</span></div>
       ${visual}
       <div class="val">${valueHtml}</div>
       <div class="hand">${esc(hand)}</div>
@@ -271,6 +276,12 @@
     c._ro = ro;
     charts.push(c);
     return c;
+  }
+  // whole series plus a little room on the left, so the first year label is not cut ("0년")
+  function fitPad(c, n, el) {
+    const plotW = Math.max(150, el.clientWidth - AXIS_W);
+    const pad = n * 34 / (plotW - 34);   // about 34px empty on the left, enough for a "2010년" label
+    c.timeScale().setVisibleLogicalRange({ from: -pad, to: n - 1 + 4 });
   }
   function dropChart(c) { if (c._ro) c._ro.disconnect(); c.remove(); }
   const fmtPrice = { type: "custom", minMove: 0.0001, formatter: (v) => usd(v) };
@@ -552,20 +563,28 @@
     const r = D.rates;
     if (!r) { app.innerHTML = errorHtml(); return; }
     app.innerHTML = shell("rates", r, ratesStale(),
-      panel("정책금리 (2010년부터)", LEG.line(C.blue, "미국") + LEG.line(C.orange, "일본") + LEG.dash(C.white, "한국"), `<div class="chart" id="c1"></div>`));
+      panel("정책금리 (2010년부터)", LEG.line(C.blue, "미국 상단") + LEG.dash(C.blue, "미국 하단") + LEG.line(C.orange, "일본") + LEG.dash(C.white, "한국"),
+        `<div class="chart" id="c1"></div>`));
     const el = document.getElementById("c1");
     const c = mkChart(el);
     const fmt = { type: "custom", minMove: 0.001, formatter: (v) => v.toFixed(2) + "%" };
     const data = {};
+    const us = r.countries.US;
+    data.US_L = us.steps_lo ? rateDaily(us, "2010-01-01", "steps_lo") : null;
     for (const [k, cc] of Object.entries(r.countries)) {
       data[k] = rateDaily(cc, "2010-01-01");
       addLine(c, data[k], { color: RATE_COLOR[k], lineWidth: k === "US" ? 2 : 1.5, lineType: LW.LineType.WithSteps,
         lineStyle: k === "KR" ? LW.LineStyle.Dashed : LW.LineStyle.Solid, priceFormat: fmt });
     }
-    const getter = (k) => { const m = new Map(data[k].map((p) => [p.time, p.value])); return (t) => m.get(t) ?? null; };
-    tooltip(c, el, Object.entries(r.countries).map(([k, cc]) => ({ label: cc.name, color: RATE_COLOR[k], get: getter(k), f: (v) => v.toFixed(2) + "%" })),
-      (t) => { const us = getter("US")(t), jp = getter("JP")(t); return esc(dateOf(t)) + (us != null && jp != null ? ` · 미국-일본 ${(us - jp).toFixed(2)}%p` : ""); });
-    c.timeScale().fitContent();
+    if (data.US_L) addLine(c, data.US_L, { color: C.blue, lineWidth: 1, lineType: LW.LineType.WithSteps, lineStyle: LW.LineStyle.Dashed, priceFormat: fmt });
+    const getter = (k) => { if (!data[k]) return () => null; const m = new Map(data[k].map((p) => [p.time, p.value])); return (t) => m.get(t) ?? null; };
+    const gU = getter("US"), gL = getter("US_L");
+    const usText = (t) => { const hi = gU(t), lo = gL(t); return hi == null ? null : lo != null && Math.abs(hi - lo) > 1e-9 ? `${lo.toFixed(2)}~${hi.toFixed(2)}%` : hi.toFixed(2) + "%"; };
+    tooltip(c, el, Object.entries(r.countries).map(([k, cc]) => k === "US"
+      ? { label: "미국", color: RATE_COLOR.US, get: usText, f: (v) => v }
+      : { label: cc.name, color: RATE_COLOR[k], get: getter(k), f: (v) => v.toFixed(2) + "%" }),
+      (t) => { const u = gU(t), jp = getter("JP")(t); return esc(dateOf(t)) + (u != null && jp != null ? ` · 미국 상단-일본 ${(u - jp).toFixed(2)}%p` : ""); });
+    fitPad(c, data.US.length, el);
   }
 
   const VIEWS = { mvrv: viewMvrv, real: viewReal, risk: viewRisk, holders: viewHolders, roi: viewRoi, rates: viewRates };

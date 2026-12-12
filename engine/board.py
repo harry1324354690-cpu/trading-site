@@ -11,8 +11,9 @@ Cards
              (price / 200-day mean) within the whole record since 2013; condition = below 10
 - holders  : BGeometrics short/long-term holder realized price (about a week behind)
 - roi      : price change since reference days (first Fed hike found from the BIS US policy rate,
-             halvings, cycle highs, cycle lows), reference day = 0%
-- rates    : BIS policy rates US, Japan, Korea; current rate, last change, spreads
+             halvings, cycle highs, cycle lows), reference day = 0%; Fed hikes use the decision day
+- rates    : policy rates US (FRED target range), Japan, Korea (ECOS); manual file and BIS as fallbacks;
+             current rate, last change (decision day), spreads against the US upper bound
 
 Sentences shown in the handwriting font must use only glyphs the font subset has: no · — ↑ ↓ … ×.
 """
@@ -60,6 +61,18 @@ def pct(r, nd=0):
     """ratio 1.25 -> '+25%'"""
     v = (r - 1) * 100
     return f"{v:+,.{nd}f}%"
+
+
+def signed(v, nd=1):
+    """percent -> '+0.3%' / '-12.4%' (half up)"""
+    t = fx(abs(v), nd)
+    return ("-" if v < 0 and float(t) != 0 else "+") + t + "%"
+
+
+def where(v):
+    """distance of the price from a cost basis, in words + number"""
+    near = "바로 " if abs(v) < 2 else ""
+    return f"{near}{'아래' if v < 0 else '위'} {signed(v)}"
 
 
 def kday(d):
@@ -307,14 +320,16 @@ def holders_card(h, mv, live_price):
     lth, sth = float(h["lth"].dropna().iloc[-1]), float(h["sth"].dropna().iloc[-1])
     price = float(live_price) if live_price else float(mv["price"].dropna().iloc[-1])
     below_s, below_l = price < sth, price < lth
+    ds, dl = (price / sth - 1) * 100, (price / lth - 1) * 100
+    hand = f"단기 평단 {where(ds)}, 장기 평단 {where(dl)}"
     if below_s and below_l:
-        big, hand, title = "둘 다 아래", "장기 보유자 평단까지 깨짐", "장기 보유자 평단도 깨졌다"
+        big, title = "둘 다 아래", "장기 보유자 평단도 깨졌다"
     elif below_s:
-        big, hand, title = "단기 아래", "단기 평단 아래, 장기 평단은 지킴", "단기 보유자 평단 아래"
+        big, title = "단기 아래", "단기 보유자 평단 아래"
     elif below_l:
-        big, hand, title = "장기 아래", "장기 평단 아래, 단기 평단 위", "장기 보유자 평단 아래"
+        big, title = "장기 아래", "장기 보유자 평단 아래"
     else:
-        big, hand, title = "둘 다 위", "두 평단 모두 위. 보유자 대부분 이익", "두 보유자 평단 모두 위"
+        big, title = "둘 다 위", "두 보유자 평단 모두 위"
     # When was the daily close last below the long-term holders' cost before the current run?
     j = h.join(mv[["price"]], how="inner").dropna(subset=["lth", "price"])
     note_first = ""
@@ -326,10 +341,12 @@ def holders_card(h, mv, live_price):
             note_first = f"장기 보유자 평단 아래로 내려간 건 {prev[-1][1].year}년 {prev[-1][1].month}월 이후 처음이에요. "
     return {
         "date": dstr(last_d), "lth": round(lth, 2), "sth": round(sth, 2), "price": round(price, 2),
+        "dist": {"sth": round(ds, 2), "lth": round(dl, 2)},
         "big": big, "status": f"단기 {usd(sth)} · 장기 {usd(lth)}", "hand": hand,
         "detail": {
             "kicker": f"단기·장기 보유자 평단 · {kday(last_d)}", "title": title,
-            "stats": [{"k": "단기 보유자 평단", "v": usd(sth)}, {"k": "장기 보유자 평단", "v": usd(lth)},
+            "stats": [{"k": f"단기 보유자 평단 · 현재가 {signed(ds)}", "v": usd(sth)},
+                      {"k": f"장기 보유자 평단 · 현재가 {signed(dl)}", "v": usd(lth)},
                       {"k": "현재가", "v": usd(price)}],
             "memo": "단기 = 155일 안에 산 사람들 평균가. 현재가가 그 아래면 최근 산 사람이 다 손실. 올라갈 때 저항이 되기 쉬움.",
             "note": note_first + f"이 데이터는 {h.index[0].year}년 {h.index[0].month}월부터 있어요. 약 1주 늦게 나옵니다.",
@@ -355,9 +372,17 @@ def roi_lines(price, anchors, labeler):
     return out
 
 
-def roi_card(mv, rt):
+def fed_hike_decisions(rt, rinfo):
+    """First hikes found on the US upper bound (effective days) -> FOMC decision days."""
+    if rt is None or "US_U" not in rt:
+        return []
+    dec = {e["eff"]: e["decision"] for e in (rinfo or {}).get("US", {}).get("events", [])}
+    return [dec.get(d, rates.fed_decision(d)) for d in first_hikes(rt["US_U"], C.BOARD_FED_HIKE_QUIET_DAYS)]
+
+
+def roi_card(mv, rt, rinfo=None):
     price = mv["price"].dropna()
-    hikes = [d for d in first_hikes(rt["US"], C.BOARD_FED_HIKE_QUIET_DAYS) if d >= price.index[0]] if rt is not None else []
+    hikes = [d for d in fed_hike_decisions(rt, rinfo) if d >= price.index[0]]
     keys = {
         "fed": ("연준 첫 금리 인상", hikes, lambda a: f"{a.year} 첫 인상"),
         "halving": ("반감기", [pd.Timestamp(x) for x in C.BOARD_ROI_EVENTS["halving"]], lambda a: f"{a.year} 반감기"),
@@ -388,36 +413,45 @@ def roi_card(mv, rt):
             "value": pct(cv), "met": None, "status": f"{cd.year}년 {cd.month}월 인상 후 {n}일", "hand": hand,
             "detail": {
                 "kicker": "기준점 이후 ROI", "title": title,
-                "stats": [{"k": f"{cd.year} 첫 인상", "v": f"{cd.year}.{cd.month}.{cd.day}"},
+                "stats": [{"k": f"{cd.year} 첫 인상 결정일", "v": f"{cd.year}.{cd.month}.{cd.day}"},
                           {"k": f"그 뒤 {n}일", "v": pct(cv)},
                           {"k": f"{pd_.year}년 같은 시점", "v": pct(pv)}],
                 "memo": "기준일 가격을 0%로 맞추고 겹쳐 본 것. 같은 일이 생긴 뒤 과거엔 어떻게 움직였는지 비교용.",
-                "note": "연준 첫 금리 인상일은 BIS 미국 정책금리에서 인하나 동결이 1년 넘게 이어지다 처음 오른 날로 자동으로 찾아요. "
-                        "반감기, 고점, 바닥 날짜는 고정값입니다. 위 버튼으로 기준점과 겹쳐 볼 선을 바꿔 보세요.",
-                "src": "가격 Coin Metrics · 금리 BIS WS_CBPOL (무료, 키 없음)",
+                "note": "연준 첫 금리 인상일은 미국 목표 범위 상단이 인하나 동결로 1년 넘게 이어지다 처음 오른 때를 자동으로 찾고, "
+                        "적용일이 아닌 연준 발표(결정)일로 표시해요. 반감기, 고점, 바닥 날짜는 고정값입니다. "
+                        "위 버튼으로 기준점과 겹쳐 볼 선을 바꿔 보세요.",
+                "src": "가격 Coin Metrics · 금리 FRED 목표 범위 (보조 BIS)",
             },
         })
     return out
 
 
-def rates_card(rt):
+def rates_card(rt, rinfo):
+    """rt: merged daily rates [US_L, US_U, JP, KR]; rinfo: rates.combine() info (events, sources)."""
+    end = max(i["last_date"] for i in rinfo.values())
+    start = pd.Timestamp("2010-01-01")
     countries = {}
     for c in rates.COUNTRIES:
-        s = rt[c].dropna()
-        ch = s[s.diff().fillna(1) != 0]
-        steps = [[dstr(d), round(float(v), 3)] for d, v in ch.loc["2010-01-01":].items()]
-        before = ch.loc[:"2009-12-31"]
-        if len(before):
-            steps.insert(0, ["2010-01-01", round(float(before.iloc[-1]), 3)])
-        steps.append([dstr(s.index[-1]), round(float(s.iloc[-1]), 3)])
-        countries[c] = {"name": COUNTRY_KO[c], "rate": round(float(s.iloc[-1]), 3), "last_date": dstr(s.index[-1]),
-                        "last_change": dstr(ch.index[-1]), "prev_rate": round(float(ch.iloc[-2]), 3) if len(ch) > 1 else None,
-                        "steps": steps}
-    us, jp, kr = (countries[c]["rate"] for c in rates.COUNTRIES)
-    sj, sk = round(us - jp, 3), round(us - kr, 3)
+        inf = rinfo[c]
+        ev = inf["events"]
+        before = [e for e in ev if e["eff"] < start]
+        shown = ([{**before[-1], "eff": start}] if before else []) + [e for e in ev if e["eff"] >= start]
+        steps = [[dstr(e["eff"]), e["hi"]] for e in shown] + [[dstr(end), ev[-1]["hi"]]]
+        cur, prev = ev[-1], (ev[-2] if len(ev) > 1 else None)
+        x = {"name": COUNTRY_KO[c], "rate": cur["hi"], "lo": cur["lo"], "hi": cur["hi"],
+             "last_date": dstr(inf["last_date"]), "last_change": dstr(cur["decision"]), "last_effective": dstr(cur["eff"]),
+             "prev_rate": prev["hi"] if prev else None, "source": inf["source"], "source_ko": rates.SRC_KO[inf["source"]],
+             "manual": inf["source"] == "MANUAL", "steps": steps}
+        if c == "US":
+            x["steps_lo"] = [[dstr(e["eff"]), e["lo"]] for e in shown] + [[dstr(end), ev[-1]["lo"]]]
+        countries[c] = x
+    us = countries["US"]
+    jp, kr = countries["JP"]["rate"], countries["KR"]["rate"]
+    sj, sk = round(us["hi"] - jp, 3), round(us["hi"] - kr, 3)
 
-    def rate_s(v):
-        return f"{fx(v)}%"
+    def rate_s(c):
+        x = countries[c]
+        return f"{fx(x['lo'])}~{fx(x['hi'])}%" if abs(x["hi"] - x["lo"]) > 1e-9 else f"{fx(x['hi'])}%"
 
     def chg(c):
         x = countries[c]
@@ -425,23 +459,25 @@ def rates_card(rt):
             return ""
         return "인상" if x["rate"] > x["prev_rate"] else "인하"
 
-    hand = f"미국이 일본보다 {fx(sj)}%p, 한국보다 {fx(sk)}%p 높음" if sk >= 0 else \
-        f"미국이 일본보다 {fx(sj)}%p 높고, 한국보다 {fx(-sk)}%p 낮음"
-    last_d = max(pd.Timestamp(countries[c]["last_date"]) for c in countries)
+    def sp(v):
+        return ("+" if v >= 0 else "") + fx(v) + "%p"
+
+    hand = f"미국 상단이 일본보다 {fx(sj)}%p, 한국보다 {fx(sk)}%p 높음" if sk >= 0 else         f"미국 상단이 일본보다 {fx(sj)}%p 높고, 한국보다 {fx(-sk)}%p 낮음"
+    srcs = " · ".join(f"{x['name']} {x['source_ko']}" for x in countries.values())
     return {
-        "countries": countries, "spread": {"us_jp": sj, "us_kr": sk},
-        "value": rate_s(us), "status": f"일본 {rate_s(jp)} · 한국 {rate_s(kr)}", "hand": hand,
+        "countries": countries, "spread": {"us_jp": sj, "us_kr": sk, "basis": "US_U"},
+        "value": rate_s("US"), "status": f"일본 {rate_s('JP')} · 한국 {rate_s('KR')}", "hand": hand,
         "detail": {
-            "kicker": f"기준금리 · {kday(last_d)}", "title": f"미국과 일본 금리 차 {fx(sj)}%p",
+            "kicker": f"기준금리 · {kday(end)}", "title": f"미국과 일본 금리 차 {fx(sj)}%p",
             "stats": [{"k": f"{countries[c]['name']} · {kday(countries[c]['last_change'])} {chg(c)}",
-                       "v": rate_s(countries[c]["rate"]), "country": c} for c in rates.COUNTRIES]
-                     + [{"k": "미국-일본 금리 차 · 엔/달러 참고", "v": ("+" if sj >= 0 else "") + fx(sj) + "%p"},
-                        {"k": "미국-한국 금리 차 · 원/달러 참고", "v": ("+" if sk >= 0 else "") + fx(sk) + "%p"}],
+                       "v": rate_s(c), "country": c} for c in rates.COUNTRIES]
+                     + [{"k": "미국 상단-일본 금리 차 · 엔/달러 참고", "v": sp(sj)},
+                        {"k": "미국 상단-한국 금리 차 · 원/달러 참고", "v": sp(sk)}],
             "memo": "금리 차가 크면 달러를 들고 있는 쪽이 유리. 차이가 줄면 엔화나 원화가 강해지기 쉬움.",
-            "note": "미국은 연준 목표 범위의 가운데 값, 일본과 한국은 각 중앙은행 정책금리예요. "
+            "note": "미국은 연준 목표 범위(하단~상단)이고, 금리 차는 미국 상단 기준이에요. 변경일은 발표(결정)일입니다. "
                     "미국과 일본의 금리 차는 엔/달러, 미국과 한국의 금리 차는 원/달러를 볼 때 참고합니다. "
-                    "나라마다 BIS에 올라오는 날짜가 달라 한국은 몇 주 늦을 수 있어요.",
-            "src": "BIS 정책금리 WS_CBPOL 일별 (무료, 키 없음, 하루 1번)",
+                    "API를 못 쓰면 수동 입력값(data/rates_manual.csv), 그다음 BIS 값을 씁니다.",
+            "src": f"{srcs} (보조 BIS WS_CBPOL)",
         },
     }
 
@@ -477,7 +513,7 @@ def build(summary_rows=None):
     mv = mv.dropna(subset=["price", "mvrv"])
     if not _continuous(mv.index):
         mv = mv.asfreq("D").ffill()
-    rt = rates.load()
+    rt, rinfo = rates.load()
     rk = risk_series(mv)
     live = next((r["price"] for r in (summary_rows or []) if r["symbol"] == "BTC"), None)
     out = {
@@ -487,15 +523,16 @@ def build(summary_rows=None):
             "coinmetrics": source_info("coinmetrics", SRC_CM, mv.index[-1], _fetched(os.path.join(onchain.HIST_DIR, "mvrv.csv"))),
             "holders": source_info("holders", SRC_BG, h.dropna(how="all").index[-1] if h is not None else None,
                                    _fetched(os.path.join(onchain.HIST_DIR, "holders.csv"))),
-            "rates": source_info("rates", rates.SOURCE, rt.index[-1] if rt is not None else None, rates.fetched_at()),
+            "rates": source_info("rates", "FRED, 한국은행 ECOS, 수동 입력, BIS",
+                                 max(i["last_date"] for i in rinfo.values()) if rinfo else None, rates.fetched_at()),
         },
         "ma": ma_card(summary_rows),
         "mvrv": mvrv_card(mv),
         "realized": realized_card(mv),
         "risk": risk_card(rk),
         "holders": holders_card(h, mv, live) if h is not None else None,
-        "roi": roi_card(mv, rt),
-        "rates": rates_card(rt) if rt is not None else None,
+        "roi": roi_card(mv, rt, rinfo),
+        "rates": rates_card(rt, rinfo) if rinfo and set(rates.COUNTRIES) <= set(rinfo) else None,
         "daily": daily_payload(mv, rk, h),
     }
     return out
