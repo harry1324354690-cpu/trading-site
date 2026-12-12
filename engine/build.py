@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
-from . import direction, divergence, grade, levels, narrative, onchain, regime, sideways, stats, matrend, trend, trend_view, zones
+from . import board, direction, divergence, grade, levels, narrative, onchain, regime, sideways, stats, matrend, trend, trend_view, zones
 from .fetch import load_cached, load_meta
 from .indicators import add_indicators
 from .regime import LABEL_KO
@@ -261,7 +261,20 @@ def run(symbols):
                 "rules": rules_text(), "lt_zone": [C.LT_ZONE_TOP_PCT, C.LT_ZONE_BOTTOM_PCT],
                 "div": {"bull_max": C.DIV_BULL_RSI_MAX, "bear_min": C.DIV_BEAR_RSI_MIN, "done_rsi": C.DIV_DONE_RSI,
                         "max_age": C.DIV_MAX_AGE}})
+    build_board(rows)
     return rows
+
+
+def build_board(rows):
+    """Indicator board (site/index.html). A failure here leaves the MA Desk files above untouched."""
+    try:
+        ind = board.build(rows)
+        board.check_hand(ind)
+        write_json(os.path.join(C.SITE_DATA_DIR, "indicators.json"), ind)
+        print(f"board   MVRV {ind['mvrv']['value']} / 실현가 {ind['realized']['realized']:,.0f} / "
+              f"리스크 {ind['risk']['value']} ({ind['asof']})")
+    except Exception as e:
+        print(f"board   실패: {e}")
 
 
 TF_KO_SHORT = {"1h": "1시간봉", "4h": "4시간봉", "1d": "일봉", "1w": "주봉"}

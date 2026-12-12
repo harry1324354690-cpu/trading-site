@@ -13,7 +13,7 @@ import sys
 
 import pandas as pd
 
-from . import binance, config, onchain, yahoo
+from . import binance, config, onchain, rates, yahoo
 from .common import FetchError
 
 META_PATH = os.path.join(config.CACHE_DIR, "meta.json")
@@ -135,6 +135,12 @@ def run_all(symbols=None):
               f"({g('lth_realized_price').get('date')})" + (f"  오류: {oc['errors']}" if oc.get("errors") else ""))
     except FetchError as e:
         print(f"onchain       실패: {e}")
+    try:
+        r, stale = rates.fetch()
+        last = {c: f"{r[c].dropna().iloc[-1]}% ({r[c].dropna().index[-1]:%Y-%m-%d})" for c in rates.COUNTRIES}
+        print(f"rates         {'STALE ' if stale else ''}" + "  ".join(f"{c} {v}" for c, v in last.items()))
+    except FetchError as e:
+        print(f"rates         실패: {e}")
     return meta
 
 

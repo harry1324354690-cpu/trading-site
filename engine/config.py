@@ -122,3 +122,29 @@ MAT_SQUEEZE = 2.0
 MAT_HOLD = 3
 MAT_MODE = "atr"
 MAT_WINDOW = 12
+
+# ---------------------------------------------------------------------------
+# Indicator board (site/index.html, engine/board.py). New indicators only: nothing above uses these.
+# ---------------------------------------------------------------------------
+BIS_URL = "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.US+JP+KR"
+BIS_START = "2000-01-01"
+RATES_MAX_AGE_HOURS = 20            # policy rates: at most one download a day
+
+BOARD_MVRV_LINE = 1.0               # MVRV below 1 = the average holder is at a loss
+BOARD_MVRV_MERGE_DAYS = 60          # below-1 runs this close together count as one episode
+BOARD_RISK_START = "2013-01-01"     # risk index: percentile against the whole record since this day
+BOARD_RISK_LINE = 10                # risk index below 10 = condition met
+BOARD_RISK_LOW_DAYS = 400
+BOARD_MAYER_DAYS = 200
+BOARD_FLOOR = (0.75, 0.90)          # estimated floor = realized price x 0.75 ~ 0.90 (own estimate)
+# Bear-market bottoms where the price / realized price multiple is shown (daily closing lows)
+BOARD_BOTTOM_MULTIPLE_DATES = ["2011-10-19", "2015-01-14", "2018-12-15", "2022-11-09"]
+BOARD_ROI_DAYS = 720
+BOARD_FED_HIKE_QUIET_DAYS = 365     # first hike = a rise after at least this long without a rise
+BOARD_ROI_EVENTS = {
+    "halving": ["2012-11-28", "2016-07-09", "2020-05-11", "2024-04-20"],
+    "peak": ["2013-12-04", "2017-12-16", "2021-11-08", "2025-10-06"],    # Coin Metrics daily closing highs
+    "bottom": ["2015-01-14", "2018-12-15", "2022-11-21"],
+}
+# Days after which the page shows "N일 전 데이터" (holders are about a week behind by design)
+BOARD_MAX_AGE_DAYS = {"coinmetrics": 3, "holders": 10, "rates": 14}

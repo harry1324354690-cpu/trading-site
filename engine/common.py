@@ -34,6 +34,24 @@ def http_get_json(url, params=None, retries=2):
     raise FetchError(f"{url} -> {last}")
 
 
+def http_get_text(url, params=None, retries=2):
+    """Same retry rules as http_get_json, for sources that answer in CSV (BIS)."""
+    last = None
+    for attempt in range(retries + 1):
+        try:
+            r = requests.get(url, params=params, timeout=config.HTTP_TIMEOUT,
+                             headers={"User-Agent": config.USER_AGENT})
+            if r.status_code == 200:
+                return r.text
+            last = f"HTTP {r.status_code}: {r.text[:200]}"
+            if r.status_code in (400, 403, 404, 451):
+                break
+        except requests.RequestException as e:
+            last = repr(e)
+        time.sleep(1.5 * (attempt + 1))
+    raise FetchError(f"{url} -> {last}")
+
+
 def empty_frame():
     df = pd.DataFrame(columns=COLUMNS, dtype="float64")
     df.index = pd.DatetimeIndex([], tz="UTC", name="open_time")

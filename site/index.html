@@ -2,29 +2,40 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <script>
+    // Old MA Desk links (ntfy alerts, bookmarks) use #BTC etc.: send them to the same hash on desk.html.
+    (function () {
+      var h = location.hash;
+      if (/^#[A-Za-z]+$/.test(h)) location.replace("desk.html" + h);
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
-  <title>MA Desk</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#141414">
+  <title>비트코인 지표 보드 · MA Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/NanumMiRaeNaMu-subset.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="board.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="#">MA Desk</a>
-      <nav id="tabs" class="tabs" aria-label="종목"></nav>
+  <div class="page">
+    <div class="wrap">
+      <header class="top">
+        <div>
+          <div class="eyebrow">MA DESK</div>
+          <h1>비트코인 지표 보드</h1>
+          <div class="sub">카드로 한눈에 보고, 누르면 자세히</div>
+        </div>
+        <div class="asof" id="asof">데이터 불러오는 중</div>
+      </header>
+      <main id="app" aria-live="polite"></main>
+      <footer class="foot">가격과 온체인 Coin Metrics Community, 보유자 평단 BGeometrics, 금리 BIS, 한눈 정리 가격 Binance와 Yahoo Finance.
+        투자 권유가 아닌 개인 기록용. 메모 글꼴 네이버 클로바 나눔손글씨 미래나무.</footer>
     </div>
-  </header>
-
-  <main id="app">
-    <section class="hero wrap">
-      <p class="loading">데이터를 불러오는 중…</p>
-    </section>
-  </main>
-
-  <footer class="wrap footer" id="footer"></footer>
-
+  </div>
   <script src="vendor/lightweight-charts.js"></script>
-  <script src="vendor/rough-notation.iife.js"></script>
-  <script src="app.js"></script>
+  <script src="board.js"></script>
 </body>
 </html>
