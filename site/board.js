@@ -198,7 +198,6 @@
     if (!r) return "";
     const from = "2010-01-01";
     const series = Object.entries(r.countries).map(([k, c]) => [k, rateDaily(c, from)]);
-    if (r.countries.US.steps_lo) series.push(["US_L", rateDaily(r.countries.US, from, "steps_lo")]);
     const t0 = toTime(from), t1 = Math.max(...series.map(([, s]) => s[s.length - 1].time));
     const [lo, hi] = range(series.map(([, s]) => s.map((p) => p.value)));
     const y = linY(Math.min(0, lo) - 0.2, hi + 0.3);
@@ -206,10 +205,11 @@
     const paths = series.map(([k, s]) => {
       const step = Math.max(1, Math.ceil(s.length / 500));
       const pts = s.filter((_, i) => i % step === 0 || i === s.length - 1).map((p) => [x(p.time), y(p.value)]);
-      return line(pathOf(pts), RATE_COLOR[k] || C.blue, k === "US" ? 1.6 : k === "US_L" ? 0.9 : 1.3, k === "KR" ? "4 4" : null);
+      return line(pathOf(pts), RATE_COLOR[k], k === "US" ? 1.6 : 1.3, k === "KR" ? "4 4" : null);
     }).join("");
     return card("rates", "기준금리", "미국 · 일본 · 한국", svg(paths),
-      num(r.value) + status(r.status) + ratesStale(), r.hand, "기준금리 자세히 보기", asofOf("rates"));
+      `<span class="numcol">${num(r.value)}${r.value_sub ? `<span class="sub">${esc(r.value_sub)}</span>` : ""}</span>`
+        + status(r.status) + ratesStale(), r.hand, "기준금리 자세히 보기", asofOf("rates"));
   }
 
   const num = (s) => `<span class="num">${esc(s)}</span>`;
@@ -381,7 +381,7 @@
   // ------------------------------------------------------------------ detail views
   function shell(key, card, extraTop, body) {
     const det = card.detail;
-    const stats = det.stats.map((s) => `<div class="stat"><div class="k">${esc(s.k)}</div><div class="v">${esc(s.v)}</div></div>`).join("");
+    const stats = det.stats.map((s) => `<div class="stat"><div class="k">${esc(s.k)}</div><div class="v">${esc(s.v)}</div>${s.sub ? `<div class="sub">${esc(s.sub)}</div>` : ""}</div>`).join("");
     return `<div class="detail fade">
       <div><button class="back" id="back">← 전체 지표</button></div>
       <div style="display:flex;flex-direction:column;gap:8px">
@@ -563,27 +563,20 @@
     const r = D.rates;
     if (!r) { app.innerHTML = errorHtml(); return; }
     app.innerHTML = shell("rates", r, ratesStale(),
-      panel("정책금리 (2010년부터)", LEG.line(C.blue, "미국 상단") + LEG.dash(C.blue, "미국 하단") + LEG.line(C.orange, "일본") + LEG.dash(C.white, "한국"),
+      panel("정책금리 (2010년부터)", LEG.line(C.blue, "미국 (범위 위쪽 값)") + LEG.line(C.orange, "일본") + LEG.dash(C.white, "한국"),
         `<div class="chart" id="c1"></div>`));
     const el = document.getElementById("c1");
     const c = mkChart(el);
     const fmt = { type: "custom", minMove: 0.001, formatter: (v) => v.toFixed(2) + "%" };
     const data = {};
-    const us = r.countries.US;
-    data.US_L = us.steps_lo ? rateDaily(us, "2010-01-01", "steps_lo") : null;
     for (const [k, cc] of Object.entries(r.countries)) {
       data[k] = rateDaily(cc, "2010-01-01");
       addLine(c, data[k], { color: RATE_COLOR[k], lineWidth: k === "US" ? 2 : 1.5, lineType: LW.LineType.WithSteps,
         lineStyle: k === "KR" ? LW.LineStyle.Dashed : LW.LineStyle.Solid, priceFormat: fmt });
     }
-    if (data.US_L) addLine(c, data.US_L, { color: C.blue, lineWidth: 1, lineType: LW.LineType.WithSteps, lineStyle: LW.LineStyle.Dashed, priceFormat: fmt });
-    const getter = (k) => { if (!data[k]) return () => null; const m = new Map(data[k].map((p) => [p.time, p.value])); return (t) => m.get(t) ?? null; };
-    const gU = getter("US"), gL = getter("US_L");
-    const usText = (t) => { const hi = gU(t), lo = gL(t); return hi == null ? null : lo != null && Math.abs(hi - lo) > 1e-9 ? `${lo.toFixed(2)}~${hi.toFixed(2)}%` : hi.toFixed(2) + "%"; };
-    tooltip(c, el, Object.entries(r.countries).map(([k, cc]) => k === "US"
-      ? { label: "미국", color: RATE_COLOR.US, get: usText, f: (v) => v }
-      : { label: cc.name, color: RATE_COLOR[k], get: getter(k), f: (v) => v.toFixed(2) + "%" }),
-      (t) => { const u = gU(t), jp = getter("JP")(t); return esc(dateOf(t)) + (u != null && jp != null ? ` · 미국 상단-일본 ${(u - jp).toFixed(2)}%p` : ""); });
+    const getter = (k) => { const m = new Map(data[k].map((p) => [p.time, p.value])); return (t) => m.get(t) ?? null; };
+    tooltip(c, el, Object.entries(r.countries).map(([k, cc]) => ({ label: cc.name, color: RATE_COLOR[k], get: getter(k), f: (v) => v.toFixed(2) + "%" })),
+      (t) => { const u = getter("US")(t), jp = getter("JP")(t); return esc(dateOf(t)) + (u != null && jp != null ? ` · 미국-일본 ${(u - jp).toFixed(2)}%p` : ""); });
     fitPad(c, data.US.length, el);
   }
 

@@ -442,16 +442,17 @@ def rates_card(rt, rinfo):
              "last_date": dstr(inf["last_date"]), "last_change": dstr(cur["decision"]), "last_effective": dstr(cur["eff"]),
              "prev_rate": prev["hi"] if prev else None, "source": inf["source"], "source_ko": rates.SRC_KO[inf["source"]],
              "manual": inf["source"] == "MANUAL", "steps": steps}
-        if c == "US":
-            x["steps_lo"] = [[dstr(e["eff"]), e["lo"]] for e in shown] + [[dstr(end), ev[-1]["lo"]]]
+        if c == "US":   # shown and compared as the upper bound; the range is a side note
+            x["range"] = f"{fx(cur['lo'])}~{fx(cur['hi'])}%"
         countries[c] = x
     us = countries["US"]
     jp, kr = countries["JP"]["rate"], countries["KR"]["rate"]
     sj, sk = round(us["hi"] - jp, 3), round(us["hi"] - kr, 3)
 
     def rate_s(c):
-        x = countries[c]
-        return f"{fx(x['lo'])}~{fx(x['hi'])}%" if abs(x["hi"] - x["lo"]) > 1e-9 else f"{fx(x['hi'])}%"
+        return f"{fx(countries[c]['rate'])}%"
+
+    us_range = f"실제 목표 범위 {us['range']}"
 
     def chg(c):
         x = countries[c]
@@ -462,19 +463,20 @@ def rates_card(rt, rinfo):
     def sp(v):
         return ("+" if v >= 0 else "") + fx(v) + "%p"
 
-    hand = f"미국 상단이 일본보다 {fx(sj)}%p, 한국보다 {fx(sk)}%p 높음" if sk >= 0 else         f"미국 상단이 일본보다 {fx(sj)}%p 높고, 한국보다 {fx(-sk)}%p 낮음"
+    hand = f"미국이 일본보다 {fx(sj)}%p, 한국보다 {fx(sk)}%p 높음" if sk >= 0 else \
+        f"미국이 일본보다 {fx(sj)}%p 높고, 한국보다 {fx(-sk)}%p 낮음"
     srcs = " · ".join(f"{x['name']} {x['source_ko']}" for x in countries.values())
     return {
         "countries": countries, "spread": {"us_jp": sj, "us_kr": sk, "basis": "US_U"},
-        "value": rate_s("US"), "status": f"일본 {rate_s('JP')} · 한국 {rate_s('KR')}", "hand": hand,
+        "value": rate_s("US"), "value_sub": us_range, "status": f"일본 {rate_s('JP')} · 한국 {rate_s('KR')}", "hand": hand,
         "detail": {
             "kicker": f"기준금리 · {kday(end)}", "title": f"미국과 일본 금리 차 {fx(sj)}%p",
             "stats": [{"k": f"{countries[c]['name']} · {kday(countries[c]['last_change'])} {chg(c)}",
-                       "v": rate_s(c), "country": c} for c in rates.COUNTRIES]
-                     + [{"k": "미국 상단-일본 금리 차 · 엔/달러 참고", "v": sp(sj)},
-                        {"k": "미국 상단-한국 금리 차 · 원/달러 참고", "v": sp(sk)}],
+                       "v": rate_s(c), "country": c, **({"sub": us_range} if c == "US" else {})} for c in rates.COUNTRIES]
+                     + [{"k": "미국-일본 금리 차 · 엔/달러 참고", "v": sp(sj)},
+                        {"k": "미국-한국 금리 차 · 원/달러 참고", "v": sp(sk)}],
             "memo": "금리 차가 크면 달러를 들고 있는 쪽이 유리. 차이가 줄면 엔화나 원화가 강해지기 쉬움.",
-            "note": "미국은 연준 목표 범위(하단~상단)이고, 금리 차는 미국 상단 기준이에요. 변경일은 발표(결정)일입니다. "
+            "note": "미국은 금리를 범위로 정해요. 비교하기 쉽게 위쪽 값을 씁니다. 변경일은 발표(결정)일입니다. "
                     "미국과 일본의 금리 차는 엔/달러, 미국과 한국의 금리 차는 원/달러를 볼 때 참고합니다. "
                     "API를 못 쓰면 수동 입력값(data/rates_manual.csv), 그다음 BIS 값을 씁니다.",
             "src": f"{srcs} (보조 BIS WS_CBPOL)",
