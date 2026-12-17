@@ -1,25 +1,25 @@
 {
-  "fetched_at": "2026-12-17T00:53:02.153603+00:00",
+  "fetched_at": "2026-12-17T07:05:26.769690+00:00",
   "source": "Coin Metrics Community (무료) — MVRV·시가총액으로 MVRV Z 계산 · BGeometrics bitcoin-data.com (무료, 약 1주 지연)",
   "stale": false,
   "errors": [],
   "mvrv_z": {
     "value": -0.206,
-    "date": "2026-12-15",
+    "date": "2026-12-16",
     "source": "Coin Metrics Community (무료) — MVRV·시가총액으로 MVRV Z 계산"
   },
   "mvrv": {
-    "value": 0.875,
-    "date": "2026-12-15"
+    "value": 0.874,
+    "date": "2026-12-16"
   },
   "lth_realized_price": {
-    "value": 47371.85,
-    "date": "2026-12-09",
+    "value": 47452.05,
+    "date": "2026-12-10",
     "source": "BGeometrics bitcoin-data.com (무료, 약 1주 지연)"
   },
   "sth_realized_price": {
-    "value": 63841.81,
-    "date": "2026-12-09",
+    "value": 62882.31,
+    "date": "2026-12-10",
     "source": "BGeometrics bitcoin-data.com (무료, 약 1주 지연)"
   }
 }
