@@ -1,23 +1,23 @@
 {
   "BTC_1h": {
     "source": "Binance BTCUSDT (data-api.binance.vision)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
-    "last_close_time": "2026-12-24T10:00:00+00:00",
-    "bars": 3452,
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
+    "last_close_time": "2026-12-24T17:00:00+00:00",
+    "bars": 3459,
     "stale": false,
     "fallback_errors": null
   },
   "BTC_4h": {
     "source": "Binance BTCUSDT (data-api.binance.vision)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
-    "last_close_time": "2026-12-24T08:00:00+00:00",
-    "bars": 8113,
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
+    "last_close_time": "2026-12-24T16:00:00+00:00",
+    "bars": 8115,
     "stale": false,
     "fallback_errors": null
   },
   "BTC_1d": {
     "source": "Binance BTCUSDT (data-api.binance.vision)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-24T00:00:00+00:00",
     "bars": 3416,
     "stale": false,
@@ -25,7 +25,7 @@
   },
   "BTC_1w": {
     "source": "Binance BTCUSDT (data-api.binance.vision)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-21T00:00:00+00:00",
     "bars": 488,
     "stale": false,
@@ -33,23 +33,23 @@
   },
   "ETH_1h": {
     "source": "Binance ETHUSDT (data-api.binance.vision)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
-    "last_close_time": "2026-12-24T10:00:00+00:00",
-    "bars": 3452,
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
+    "last_close_time": "2026-12-24T17:00:00+00:00",
+    "bars": 3459,
     "stale": false,
     "fallback_errors": null
   },
   "ETH_4h": {
     "source": "Binance ETHUSDT (data-api.binance.vision)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
-    "last_close_time": "2026-12-24T08:00:00+00:00",
-    "bars": 8113,
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
+    "last_close_time": "2026-12-24T16:00:00+00:00",
+    "bars": 8115,
     "stale": false,
     "fallback_errors": null
   },
   "ETH_1d": {
     "source": "Binance ETHUSDT (data-api.binance.vision)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-24T00:00:00+00:00",
     "bars": 3416,
     "stale": false,
@@ -57,7 +57,7 @@
   },
   "ETH_1w": {
     "source": "Binance ETHUSDT (data-api.binance.vision)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-21T00:00:00+00:00",
     "bars": 488,
     "stale": false,
@@ -65,23 +65,23 @@
   },
   "GOLD_1h": {
     "source": "Yahoo GC=F",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-24T05:00:00+00:00",
-    "bars": 3366,
+    "bars": 3305,
     "stale": false,
     "fallback_errors": null
   },
   "GOLD_4h": {
     "source": "Yahoo GC=F (1시간봉→4시간봉 합성)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-24T08:00:00+00:00",
-    "bars": 3172,
+    "bars": 3155,
     "stale": false,
     "fallback_errors": null
   },
   "GOLD_1d": {
     "source": "Yahoo GC=F (고가·저가 보정 441봉)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-24T05:00:00+00:00",
     "bars": 6605,
     "stale": false,
@@ -89,7 +89,7 @@
   },
   "GOLD_1w": {
     "source": "Yahoo GC=F (고가·저가 보정 30봉)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-19T05:00:00+00:00",
     "bars": 1373,
     "stale": false,
@@ -97,23 +97,23 @@
   },
   "SILVER_1h": {
     "source": "Yahoo SI=F",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-24T05:00:00+00:00",
-    "bars": 3367,
+    "bars": 3305,
     "stale": false,
     "fallback_errors": null
   },
   "SILVER_4h": {
     "source": "Yahoo SI=F (1시간봉→4시간봉 합성)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-24T08:00:00+00:00",
-    "bars": 3172,
+    "bars": 3155,
     "stale": false,
     "fallback_errors": null
   },
   "SILVER_1d": {
     "source": "Yahoo SI=F (고가·저가 보정 243봉)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-24T05:00:00+00:00",
     "bars": 6606,
     "stale": false,
@@ -121,7 +121,7 @@
   },
   "SILVER_1w": {
     "source": "Yahoo SI=F (고가·저가 보정 19봉)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-19T05:00:00+00:00",
     "bars": 1373,
     "stale": false,
@@ -129,23 +129,23 @@
   },
   "KRW_1h": {
     "source": "Yahoo KRW=X",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
-    "last_close_time": "2026-12-24T10:00:00+00:00",
-    "bars": 3370,
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
+    "last_close_time": "2026-12-24T17:00:00+00:00",
+    "bars": 3328,
     "stale": false,
     "fallback_errors": null
   },
   "KRW_4h": {
     "source": "Yahoo KRW=X (1시간봉→4시간봉 합성)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
-    "last_close_time": "2026-12-24T08:00:00+00:00",
-    "bars": 3206,
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
+    "last_close_time": "2026-12-24T16:00:00+00:00",
+    "bars": 3199,
     "stale": false,
     "fallback_errors": null
   },
   "KRW_1d": {
     "source": "Yahoo KRW=X (고가·저가 보정 459봉)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-24T00:00:00+00:00",
     "bars": 5982,
     "stale": false,
@@ -153,7 +153,7 @@
   },
   "KRW_1w": {
     "source": "Yahoo KRW=X (고가·저가 보정 29봉)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-19T00:00:00+00:00",
     "bars": 1200,
     "stale": false,
@@ -161,23 +161,23 @@
   },
   "JPY_1h": {
     "source": "Yahoo JPY=X",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
-    "last_close_time": "2026-12-24T10:00:00+00:00",
-    "bars": 3380,
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
+    "last_close_time": "2026-12-24T17:00:00+00:00",
+    "bars": 3325,
     "stale": false,
     "fallback_errors": null
   },
   "JPY_4h": {
     "source": "Yahoo JPY=X (1시간봉→4시간봉 합성)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
-    "last_close_time": "2026-12-24T08:00:00+00:00",
-    "bars": 3243,
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
+    "last_close_time": "2026-12-24T16:00:00+00:00",
+    "bars": 3228,
     "stale": false,
     "fallback_errors": null
   },
   "JPY_1d": {
     "source": "Yahoo JPY=X (고가·저가 보정 279봉)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-24T00:00:00+00:00",
     "bars": 7818,
     "stale": false,
@@ -185,7 +185,7 @@
   },
   "JPY_1w": {
     "source": "Yahoo JPY=X (고가·저가 보정 5봉)",
-    "fetched_at": "2026-12-24T10:05:32.296499+00:00",
+    "fetched_at": "2026-12-24T17:12:43.957785+00:00",
     "last_close_time": "2026-12-19T00:00:00+00:00",
     "bars": 1571,
     "stale": false,
